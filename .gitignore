@@ -23,6 +23,12 @@ staging/.local/
 staging/volumes/
 staging/data/
 
+# Local knowledge-sdk / host run kits and secrets (DEFECT-P1-OPS-01)
+staging/knowledge-sdk-*-run/
+staging/*-run/
+**/secrets/
+*.secret
+
 # Vendor checkouts / tarballs of read-only product pins (never a pushable clone)
 .vendor/
 vendor/
