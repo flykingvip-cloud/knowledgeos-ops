@@ -1,0 +1,57 @@
+name: knowledgeos-v21-staging
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: knowledgeos-v21-staging-postgres
+    restart: unless-stopped
+    env_file:
+      - .env.staging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      STAGING_APP_USER: ${STAGING_APP_USER}
+      STAGING_APP_PASSWORD: ${STAGING_APP_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432"
+    volumes:
+      - knowledgeos_v21_staging_pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - ./.local/dumps:/dumps
+    networks:
+      - knowledgeos_v21_staging_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: knowledgeos-v21-staging-qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QDRANT_HOST_PORT:-16333}:6333"
+    volumes:
+      - knowledgeos_v21_staging_qdrant:/qdrant/storage
+    networks:
+      - knowledgeos_v21_staging_net
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+networks:
+  knowledgeos_v21_staging_net:
+    name: knowledgeos_v21_staging_net
+    driver: bridge
+
+volumes:
+  knowledgeos_v21_staging_pgdata:
+    name: knowledgeos_v21_staging_pgdata
+  knowledgeos_v21_staging_qdrant:
+    name: knowledgeos_v21_staging_qdrant

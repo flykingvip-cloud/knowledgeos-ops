@@ -1,0 +1,44 @@
+# Credentials and local environment files
+.env
+.env.*
+!.env.example
+!**/env.staging.example
+
+# Keys and certificates
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Database dumps, backups, snapshots
+*.dump
+*.sql.gz
+*.bak
+*.backup
+
+# Staging local secrets and ephemeral data
+staging/.env.staging
+staging/.local/
+staging/volumes/
+staging/data/
+
+# Vendor checkouts / tarballs of read-only product pins (never a pushable clone)
+.vendor/
+vendor/
+local-private/
+
+# Temporary verification databases and working files
+.tmp/
+tmp/
+*.tmp
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
