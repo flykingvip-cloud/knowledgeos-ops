@@ -1,11 +1,16 @@
 {
   "pin_id": "v2.1-freeze",
-  "authorized_by": "AUTH-V21-P1-STAGE2-R2",
-  "governance_order": "总览-01N",
-  "joint_acceptance": "WAVE_V21_10M_JOINT_CLEAN_ACCEPT",
+  "authorized_by": "AUTH-V21-11M-AND-P1-STAGE2-R3",
+  "governance_order": "总览-01P",
+  "joint_acceptance": "TEAM_A_WAVE_V21_11A_CLEAN_ACCEPT",
   "prior_authorization": {
-    "authorized_by": "AUTH-V21-P1-TEAM-C-BOOTSTRAP-AND-MIGRATION-DRILL",
-    "governance_order": "总览-01I"
+    "authorized_by": "AUTH-V21-P1-STAGE2-R2",
+    "governance_order": "总览-01N",
+    "joint_acceptance": "WAVE_V21_10M_JOINT_CLEAN_ACCEPT",
+    "prior_authorization": {
+      "authorized_by": "AUTH-V21-P1-TEAM-C-BOOTSTRAP-AND-MIGRATION-DRILL",
+      "governance_order": "总览-01I"
+    }
   },
   "timezone": "Asia/Shanghai",
   "product_repos_write_authorized": false,
@@ -15,27 +20,27 @@
   "EXPERIMENTAL_V3_ENABLED": false,
   "anchors": {
     "knowledge-sdk": {
-      "role": "current_active_p1_r2",
+      "role": "current_active_p1_r3",
       "repository": "flykingvip-cloud/knowledge-sdk",
       "ref_kind": "detached_sha",
-      "commit": "e84809a373e6c025db198978de4e052342a00796",
-      "pull_request": 2,
+      "commit": "3c72ce0df7e1b2b867e47922f80d4c6f8d8582a4",
+      "pull_request": 3,
       "postgres_schema.sql": {
         "path": "src/knowledge_sdk/storage/postgres_schema.sql",
         "sha256": "30a218734fe49bc4b7625b215603f8d85a63da4742bdddfecfe0fa869d338a6e",
         "bytes": 10550,
         "eol": "LF",
         "applies_as_schema_version": 5,
-        "note": "Official migrations.apply / knowledge-sdk-migrate --apply records schema_migrations version 5. It is not a v6 or v7 baseline by itself. Byte lock unchanged under AUTH-V21-P1-STAGE2-R2."
+        "note": "Official migrations.apply / knowledge-sdk-migrate --apply records schema_migrations version 5. It is not a v6 or v7 baseline by itself. Byte lock unchanged under AUTH-V21-11M-AND-P1-STAGE2-R3."
       }
     },
     "openbot-vp": {
-      "role": "current_active_p1_r2",
+      "role": "current_active_p1_r3",
       "repository": "flykingvip-cloud/openbot-vp",
       "ref_kind": "detached_sha",
       "commit": "dace9fd9e45dd74360ec2fe5889bcc13e2b2fc0b",
       "pull_request": 398,
-      "note": "P1-R2 immutable pin. Do not switch this drill to a later origin/main tip."
+      "note": "P1-R3 immutable pin (unchanged from P1-R2). Do not switch this drill to a later origin/main tip."
     }
   },
   "historical_anchors": {
@@ -43,16 +48,33 @@
       "role": "historical",
       "repository": "flykingvip-cloud/knowledge-sdk",
       "ref_kind": "detached_sha",
-      "commit": "2028de561b461f8164714121e060067b374207a8",
-      "superseded_by": "e84809a373e6c025db198978de4e052342a00796",
-      "note": "Previous P1 immutable pin retained for traceability (pre AUTH-V21-P1-STAGE2-R2 / 总览-01N).",
+      "commit": "e84809a373e6c025db198978de4e052342a00796",
+      "pull_request": 2,
+      "superseded_by": "3c72ce0df7e1b2b867e47922f80d4c6f8d8582a4",
+      "note": "Previous P1-R2 immutable pin retained for traceability (AUTH-V21-P1-STAGE2-R2 / 总览-01N).",
       "postgres_schema.sql": {
         "path": "src/knowledge_sdk/storage/postgres_schema.sql",
         "sha256": "30a218734fe49bc4b7625b215603f8d85a63da4742bdddfecfe0fa869d338a6e",
         "bytes": 10550,
         "eol": "LF",
         "applies_as_schema_version": 5,
-        "note": "Official migrations.apply / knowledge-sdk-migrate --apply records schema_migrations version 5. It is not a v6 or v7 baseline by itself."
+        "note": "Official migrations.apply / knowledge-sdk-migrate --apply records schema_migrations version 5. It is not a v6 or v7 baseline by itself. Byte lock unchanged under AUTH-V21-P1-STAGE2-R2."
+      },
+      "prior_historical": {
+        "role": "historical",
+        "repository": "flykingvip-cloud/knowledge-sdk",
+        "ref_kind": "detached_sha",
+        "commit": "2028de561b461f8164714121e060067b374207a8",
+        "superseded_by": "e84809a373e6c025db198978de4e052342a00796",
+        "note": "Previous P1 immutable pin retained for traceability (pre AUTH-V21-P1-STAGE2-R2 / 总览-01N).",
+        "postgres_schema.sql": {
+          "path": "src/knowledge_sdk/storage/postgres_schema.sql",
+          "sha256": "30a218734fe49bc4b7625b215603f8d85a63da4742bdddfecfe0fa869d338a6e",
+          "bytes": 10550,
+          "eol": "LF",
+          "applies_as_schema_version": 5,
+          "note": "Official migrations.apply / knowledge-sdk-migrate --apply records schema_migrations version 5. It is not a v6 or v7 baseline by itself."
+        }
       }
     },
     "openbot-vp": {
@@ -71,7 +93,7 @@
     "commit": "2c2ea16ecc282741a1ba3632b8ea7e595afe925e",
     "ahead_of_p1_anchor": 8,
     "behind_p1_anchor": 0,
-    "note": "Historical observation of floating origin/main at the 总览-01I pin. Not a P1 pin and not the current active P1-R2 anchor. Forward compatibility is to be assessed after P1 closeout."
+    "note": "Historical observation of floating origin/main at the 总览-01I pin. Not a P1 pin and not the current active P1-R3 anchor. Forward compatibility is to be assessed after P1 closeout."
   },
   "official_migration_entrypoints_at_pin": {
     "v5_apply": "src/knowledge_sdk/storage/migrations.py::apply (CLI: knowledge-sdk-migrate --apply)",
