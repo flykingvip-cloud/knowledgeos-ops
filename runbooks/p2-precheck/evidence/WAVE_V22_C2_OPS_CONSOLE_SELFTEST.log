@@ -1,0 +1,124 @@
+[2026-11-30 11:39:07 CST] KnowledgeOS Ops Console V1.1 self-test starting
+[2026-11-30 11:39:07 CST] repo=/Users/daniel/AI VP/knowledgeos-ops
+[2026-11-30 11:39:07 CST] PASS  zero_hardcoded_secrets_in_console_source  hits=
+[2026-11-30 11:39:07 CST] PASS  freeze_sha256_unchanged  f168c0d2c95f2655912b75833076954a94ccc5890f969a1254cb4a7fb225f404
+[2026-11-30 11:39:07 CST] PASS  freeze_sdk_pin  28cd6473ec241c14a4d0993116164555b60b4ced
+[2026-11-30 11:39:07 CST] PASS  freeze_openbot_pin  dace9fd9e45dd74360ec2fe5889bcc13e2b2fc0b
+[2026-11-30 11:39:07 CST] PASS  pharma_guard_knowledgeos_v21_staging  exit=1
+[2026-11-30 11:39:07 CST] PASS  pharma_guard_anything_else  exit=1
+[2026-11-30 11:39:07 CST] PASS  pharma_guard_demo  exit=1
+[2026-11-30 11:39:07 CST] PASS  pharma_guard_knowledgeos_v21_staging  exit=1
+[2026-11-30 11:39:07 CST] PASS  sqlite_rehearsal_exit0   "/Users/daniel/AI VP/knowledgeos-ops/staging/.local/pharma-uat/pharma_uat_v2_rehearsal.sqlite",
+  "tenants": 2,
+  "spaces": 4,
+  "kbs": 4,
+  "documents_total": 4,
+  "documents_pipeline_a": 2,
+  "documents_pipeline_b": 2,
+  "security_events": 13,
+  "synthetic_marker_present": 4
+}
+wrote rehearsal log /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/evidence/WAVE_V22_C2_SQLITE_REHEARSAL.log
+[2026-11-30 11:39:07 CST] PASS  sqlite_docs_pipeline_a_eq_2  {"sqlite": "/Users/daniel/AI VP/knowledgeos-ops/staging/.local/pharma-uat/pharma_uat_v2_rehearsal.sqlite", "tenants": 2, "spaces": 4, "kbs": 4, "documents_total": 4, "documents_pipeline_a": 2, "documents_pipeline_b": 2, "security_events": 13, "synthetic_marker_present": 4}
+[2026-11-30 11:39:07 CST] PASS  sqlite_docs_pipeline_b_eq_2  2
+[2026-11-30 11:39:07 CST] PASS  sqlite_marker_count_eq_4  4
+[2026-11-30 11:39:07 CST] PASS  sqlite_rehearsal_log_written  /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/evidence/WAVE_V22_C2_SQLITE_REHEARSAL.log
+[2026-11-30 11:39:07 CST] PASS  sqlite_log_mentions_official_untouched
+[2026-11-30 11:39:07 CST] PASS  sqlite_log_no_secrets
+[2026-11-30 11:39:07 CST] sqlite_rehearsal_db_gitignored_path=/Users/daniel/AI VP/knowledgeos-ops/staging/.local/pharma-uat/pharma_uat_v2_rehearsal.sqlite (must remain untracked)
+[2026-11-30 11:39:07 CST] === PHASE A: offline degrade (no Mock SDK, official 18210 not remounted) ===
+[2026-11-30 11:39:07 CST] PASS  offline_console_loopback_health  http://127.0.0.1:18731
+[2026-11-30 11:39:07 CST] PASS  offline_ui_index_ok  http=200
+[2026-11-30 11:39:07 CST] PASS  offline_view1_freeze_triple_present
+[2026-11-30 11:39:07 CST] PASS  offline_view1_freeze_sha_matches
+[2026-11-30 11:39:07 CST] PASS  offline_view1_credentials_values_not_leaked
+[2026-11-30 11:39:07 CST] offline_view1_degraded=knowledge-sdk-18210 postgres_healthy=True
+[2026-11-30 11:39:07 CST] PASS  offline_view1_core_data_plane_healthy
+[2026-11-30 11:39:07 CST] offline_view1_official_18210_health_http=0 ok=False
+[2026-11-30 11:39:08 CST] PASS  offline_view2_official_t08_is_eight_actions
+[2026-11-30 11:39:08 CST] PASS  offline_view2_matrix_present
+[2026-11-30 11:39:08 CST] PASS  offline_view2_actions_count_8
+[2026-11-30 11:39:08 CST] PASS  offline_view2_live_inventory_ok  counts={"tenants": 22, "principals": 120, "spaces": 87, "space_members": 146, "kbs": 106, "grants": 737, "denies": 1, "agents": 20}
+[2026-11-30 11:39:08 CST] PASS  offline_view4_ledger_present
+[2026-11-30 11:39:08 CST] PASS  offline_view4_backup_sha_matches_drill  b7f3aed4dd0453ca4009e7a810b85afe1bdba152401fac60004b943051c6dccb
+[2026-11-30 11:39:08 CST] PASS  offline_view4_rto_present  0.29119
+[2026-11-30 11:39:08 CST] PASS  offline_view4_four_states
+[2026-11-30 11:39:08 CST] PASS  offline_view4_fail_closed
+[2026-11-30 11:39:08 CST] PASS  offline_view2_bound_kbs_degraded  {"ok": false, "degraded": true, "reason": "SDK_OFFLINE"}
+[2026-11-30 11:39:08 CST] PASS  offline_view2_policy_still_visible
+[2026-11-30 11:39:08 CST] PASS  offline_view3_seven_keys
+[2026-11-30 11:39:08 CST] PASS  offline_view3_api_degraded  http=0
+[2026-11-30 11:39:08 CST] PASS  offline_view3_security_source_ok
+[2026-11-30 11:39:08 CST] PASS  offline_view3_fallback_filters_applied  rows=0
+[2026-11-30 11:39:08 CST] PASS  offline_view3_csv_export_preserves_filters  text/csv; charset=utf-8
+[2026-11-30 11:39:09 CST] PASS  offline_view3_json_export_preserves_filters  {"q": "", "denied_only": true, "path_prefix": "/v2", "method": "", "http_status": null, "category": "", "source": "security", "limit": 5}
+[2026-11-30 11:39:09 CST] offline_server: KnowledgeOS Ops Console V1.1 listening on http://127.0.0.1:18731/  (Asia/Shanghai 2026-11-30 11:39:07 CST)
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:07 CST] "GET /api/health HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:07 CST] "GET / HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:07 CST] "GET /api/view/health HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:08 CST] "GET /api/view/permissions HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:08 CST] "GET /api/view/backup HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:08 CST] "GET /api/view/permissions?space_id=pharma_demo_space_pipeline_a_ind&space_id=pharma_demo_space_pipeline_b_cmc HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:08 CST] "GET /api/view/audit?limit=20 HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:08 CST] "GET /api/view/audit?path_prefix=/v2/spaces&method=GET&http_status=403&limit=50 HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:08 CST] "GET /api/view/audit/export?format=csv&source=security&path_prefix=/v2/spaces&method=GET&http_status=403&limit=5 HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] offline_server: [2026-11-30 11:39:09 CST] "GET /api/view/audit/export?format=json&source=security&denied_only=1&path_prefix=/v2&limit=5 HTTP/1.1" 200 -
+[2026-11-30 11:39:09 CST] === PHASE B: online Mock SDK bidirectional integration ===
+[2026-11-30 11:39:09 CST] PASS  mock_sdk_health  http://127.0.0.1:18741
+[2026-11-30 11:39:09 CST] PASS  online_console_loopback_health  http://127.0.0.1:18732
+[2026-11-30 11:39:09 CST] PASS  online_ui_index_ok  http=200
+[2026-11-30 11:39:09 CST] PASS  online_view1_freeze_triple_present
+[2026-11-30 11:39:09 CST] PASS  online_view1_freeze_sha_matches
+[2026-11-30 11:39:09 CST] PASS  online_view1_credentials_values_not_leaked
+[2026-11-30 11:39:09 CST] online_view1_degraded=knowledge-sdk-18210 postgres_healthy=True
+[2026-11-30 11:39:09 CST] PASS  online_view1_core_data_plane_healthy
+[2026-11-30 11:39:09 CST] online_view1_official_18210_health_http=0 ok=False
+[2026-11-30 11:39:09 CST] PASS  online_view2_official_t08_is_eight_actions
+[2026-11-30 11:39:09 CST] PASS  online_view2_matrix_present
+[2026-11-30 11:39:09 CST] PASS  online_view2_actions_count_8
+[2026-11-30 11:39:09 CST] PASS  online_view2_live_inventory_ok  counts={"tenants": 22, "principals": 120, "spaces": 87, "space_members": 146, "kbs": 106, "grants": 737, "denies": 1, "agents": 20}
+[2026-11-30 11:39:09 CST] PASS  online_view4_ledger_present
+[2026-11-30 11:39:09 CST] PASS  online_view4_backup_sha_matches_drill  b7f3aed4dd0453ca4009e7a810b85afe1bdba152401fac60004b943051c6dccb
+[2026-11-30 11:39:09 CST] PASS  online_view4_rto_present  0.29119
+[2026-11-30 11:39:09 CST] PASS  online_view4_four_states
+[2026-11-30 11:39:09 CST] PASS  online_view4_fail_closed
+[2026-11-30 11:39:10 CST] PASS  online_view2_bound_kbs_ok  {"ok": true, "degraded": false, "reason": null}
+[2026-11-30 11:39:10 CST] PASS  online_view2_space_a_kb  {"pharma_demo_space_pipeline_a_ind": ["pharma_demo_kb_pipeline_a_ind"], "pharma_demo_space_pipeline_b_cmc": ["pharma_demo_kb_pipeline_b_cmc"]}
+[2026-11-30 11:39:10 CST] PASS  online_view2_space_b_kb  ["pharma_demo_kb_pipeline_b_cmc"]
+[2026-11-30 11:39:10 CST] PASS  online_view2_mock_received_space_kbs  ["/v1/health", "/v1/health", "/v2/spaces/pharma_demo_space_pipeline_a_ind/kbs", "/v2/spaces/pharma_demo_space_pipeline_b_cmc/kbs", "/v1/health", "/v2/spaces/pharma_demo_space_pipeline_a_ind/kbs", "/v2/spaces/pharma_demo_space_pipeline_b_cmc/kbs", "/_mock/requests"]
+[2026-11-30 11:39:10 CST] PASS  online_view3_api_ok  http=200
+[2026-11-30 11:39:10 CST] PASS  online_view3_filter_rows_nonempty  rows=1
+[2026-11-30 11:39:10 CST] PASS  online_view3_filter_match  [{"path": "/v2/search", "method": "GET", "http_status": 403, "decision": "PERMISSION_DENIED", "trace_id": "pharma-uat-v2-trace-deny-cross-cmc"}]
+[2026-11-30 11:39:10 CST] PASS  online_view3_mock_received_filters  {"limit": ["50"], "path_prefix": ["/v2/search"], "method": ["GET"], "http_status": ["403"]}
+[2026-11-30 11:39:10 CST] PASS  online_view3_category_空间治理  n=5
+[2026-11-30 11:39:10 CST] PASS  online_view3_category_文档入库  n=1
+[2026-11-30 11:39:10 CST] PASS  online_view3_category_RAG 检索  n=2
+[2026-11-30 11:39:10 CST] PASS  online_view3_category_收藏夹  n=1
+[2026-11-30 11:39:10 CST] PASS  online_view3_denied_flagged  denied=5
+[2026-11-30 11:39:10 CST] PASS  online_view3_json_export_preserves_filters  {"q": "", "denied_only": false, "path_prefix": "/v2/search", "method": "GET", "http_status": 403, "category": "", "source": "audit_api", "limit": 50}
+[2026-11-30 11:39:10 CST] PASS  online_view3_csv_export_preserves_filters
+[2026-11-30 11:39:10 CST] online_server: KnowledgeOS Ops Console V1.1 listening on http://127.0.0.1:18732/  (Asia/Shanghai 2026-11-30 11:39:09 CST)
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:09 CST] "GET /api/health HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:09 CST] "GET / HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:09 CST] "GET /api/view/health HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:09 CST] "GET /api/view/permissions HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:09 CST] "GET /api/view/backup HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:10 CST] "GET /api/view/permissions?space_id=pharma_demo_space_pipeline_a_ind&space_id=pharma_demo_space_pipeline_b_cmc HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:10 CST] "GET /api/view/audit?path_prefix=%2Fv2%2Fsearch&method=GET&http_status=403&limit=50 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:10 CST] "GET /api/view/audit?limit=50 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:10 CST] "GET /api/view/audit/export?format=json&source=audit_api&path_prefix=%2Fv2%2Fsearch&method=GET&http_status=403&limit=50 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] online_server: [2026-11-30 11:39:10 CST] "GET /api/view/audit/export?format=csv&source=audit_api&path_prefix=%2Fv2%2Fsearch&method=GET&http_status=403&limit=50 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/spaces/pharma_demo_space_pipeline_a_ind/kbs HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/spaces/pharma_demo_space_pipeline_b_cmc/kbs HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v1/health HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/spaces/pharma_demo_space_pipeline_a_ind/kbs HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/spaces/pharma_demo_space_pipeline_b_cmc/kbs HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /_mock/requests HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /_mock/reset HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/audit/events?limit=50&path_prefix=%2Fv2%2Fsearch&method=GET&http_status=403 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /_mock/requests HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/audit/events?limit=50 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/audit/events?limit=50&path_prefix=%2Fv2%2Fsearch&method=GET&http_status=403 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] mock_server: [mock-sdk] "GET /v2/audit/events?limit=50&path_prefix=%2Fv2%2Fsearch&method=GET&http_status=403 HTTP/1.1" 200 -
+[2026-11-30 11:39:10 CST] self-test finished failures=0
+[2026-11-30 11:39:10 CST] wrote /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/evidence/WAVE_V22_C2_OPS_CONSOLE_SELFTEST.log

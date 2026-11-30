@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KnowledgeOS Ops Console V1 启动脚本。仅绑定 loopback。
+# KnowledgeOS Ops Console V1.1 启动脚本。仅绑定 loopback。
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""KnowledgeOS Ops Console V1 — loopback web prototype for pharma IT / compliance review.
+"""KnowledgeOS Ops Console V1.1 — loopback web prototype for pharma IT / compliance review.
 
 Zero hardcoded secrets. Credentials are loaded at runtime from the gitignored
 staging env file or from environment variables. Official Staging is read-only.
+Wave-V22-C2 adds GET /v2/spaces/{space_id}/kbs on view 2 and filtered
+GET /v2/audit/events on view 3. Official 18210 is never remounted by this process.
 """
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ import os
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,7 +43,11 @@ STATIC_DIR = HERE / "static"
 OFFICIAL_CONTAINER = "knowledgeos-v21-staging-postgres"
 OFFICIAL_DB = "knowledgeos_v21_staging"
 OFFICIAL_PG_PORT = 55432
+OFFICIAL_SDK_BASE = "http://127.0.0.1:18210"
 POSTGRES_SUPERUSER = "postgres"
+CONSOLE_VERSION = "1.1"
+
+EVENT_CATEGORIES = ("空间治理", "文档入库", "RAG 检索", "收藏夹", "其他")
 
 
 def ops_root() -> Path:
@@ -85,10 +92,20 @@ def now_iso() -> str:
     return datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S %Z")
 
 
+def sdk_base_url() -> str:
+    return os.environ.get("KNOWLEDGEOS_SDK_BASE_URL", OFFICIAL_SDK_BASE).rstrip("/")
+
+
+def sdk_auth_headers() -> dict[str, str]:
+    token = os.environ.get("KNOWLEDGEOS_SDK_TOKEN", "").strip()
+    if not token:
+        return {}
+    return {"Authorization": "Bearer {0}".format(token)}
+
+
 def read_freeze() -> dict:
     path = ops_root() / "pinned-releases" / "v2.1-freeze.json"
-    text = path.read_text(encoding="utf-8")
-    data = json.loads(text)
+    data = json.loads(path.read_text(encoding="utf-8"))
     digest = __import__("hashlib").sha256(path.read_bytes()).hexdigest()
     sdk = data["anchors"]["knowledge-sdk"]
     vp = data["anchors"]["openbot-vp"]
@@ -120,17 +137,18 @@ def read_freeze() -> dict:
     }
 
 
-def curl_http(url: str, timeout: float = 3.0) -> dict:
+def curl_http(url: str, timeout: float = 3.0, headers: dict | None = None, max_bytes: int = 2_000_000) -> dict:
+    safe_headers = dict(headers or {})
     try:
-        req = urllib.request.Request(url, method="GET")
+        req = urllib.request.Request(url, method="GET", headers=safe_headers)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = resp.read(2048).decode("utf-8", errors="replace")
-            return {"url": url, "ok": 200 <= resp.status < 300, "http_code": resp.status, "body_preview": body[:500]}
+            body = resp.read(max_bytes).decode("utf-8", errors="replace")
+            return {"url": url, "ok": 200 <= resp.status < 300, "http_code": resp.status, "body": body, "body_preview": body[:500]}
     except urllib.error.HTTPError as exc:
         body = exc.read(1024).decode("utf-8", errors="replace") if exc.fp else ""
-        return {"url": url, "ok": False, "http_code": exc.code, "body_preview": body[:500], "error": str(exc)}
+        return {"url": url, "ok": False, "http_code": exc.code, "body": body, "body_preview": body[:500], "error": "HTTP {0}".format(exc.code)}
     except Exception as exc:  # noqa: BLE001
-        return {"url": url, "ok": False, "http_code": 0, "body_preview": "", "error": str(exc)}
+        return {"url": url, "ok": False, "http_code": 0, "body": "", "body_preview": "", "error": str(exc)}
 
 
 def docker_inspect(container: str) -> dict:
@@ -177,7 +195,6 @@ def psql(sql: str, database: str = OFFICIAL_DB, tuples_only: bool = True) -> tup
     proc = subprocess.run(cmd, input=sql, text=True, capture_output=True, timeout=30)
     if proc.returncode != 0:
         err = (proc.stderr or proc.stdout or "").strip()[:500]
-        # Never echo a line that looks like a password assignment.
         if "PASSWORD" in err.upper() or "password=" in err.lower():
             err = "psql failed (details suppressed to avoid leaking credentials)"
         return False, err
@@ -190,10 +207,10 @@ def parse_rows(raw: str, columns: list[str]) -> list[dict]:
         if not line.strip():
             continue
         parts = line.split("\t")
-        rec = {}
+        row = {}
         for idx, col in enumerate(columns):
-            rec[col] = parts[idx] if idx < len(parts) else ""
-        rows.append(rec)
+            row[col] = parts[idx] if idx < len(parts) else ""
+        rows.append(row)
     return rows
 
 
@@ -214,8 +231,8 @@ def view_health() -> dict:
     pg = docker_inspect("knowledgeos-v21-staging-postgres")
     qd = docker_inspect("knowledgeos-v21-staging-qdrant")
     ready = curl_http("http://127.0.0.1:16333/readyz")
-    sdk_health = curl_http("http://127.0.0.1:18210/v1/health")
-    sdk_ready = curl_http("http://127.0.0.1:18210/v1/ready")
+    sdk_health = curl_http("{0}/v1/health".format(OFFICIAL_SDK_BASE), timeout=1.5)
+    sdk_ready = curl_http("{0}/v1/ready".format(OFFICIAL_SDK_BASE), timeout=1.5)
     schema = query_schema_meta()
     degraded = []
     if not pg.get("running") or pg.get("health") != "healthy":
@@ -226,8 +243,20 @@ def view_health() -> dict:
         degraded.append("knowledge-sdk-18210")
     if not schema.get("ok"):
         degraded.append("schema_query")
+    gov_base = sdk_base_url()
+    gov = {"base": gov_base, "is_official_18210": gov_base == OFFICIAL_SDK_BASE, "ok": False}
+    if gov_base != OFFICIAL_SDK_BASE:
+        probe = curl_http("{0}/v1/health".format(gov_base), timeout=1.5, headers=sdk_auth_headers())
+        gov["ok"] = bool(probe.get("ok"))
+        gov["http_code"] = probe.get("http_code")
+        gov["note"] = "治理接口基址来自 KNOWLEDGEOS_SDK_BASE_URL（自检 Mock 或另行指定），不是官方 18210。"
+    else:
+        gov["ok"] = bool(sdk_health.get("ok"))
+        gov["http_code"] = sdk_health.get("http_code")
+        gov["note"] = "治理接口默认指向官方 18210；本控制台不会重挂该端口。"
     return {
         "captured_at": now_iso(),
+        "console_version": CONSOLE_VERSION,
         "freeze": freeze,
         "probes": {
             "postgres_55432": pg,
@@ -235,6 +264,7 @@ def view_health() -> dict:
             "qdrant_container": qd,
             "sdk_18210_health": sdk_health,
             "sdk_18210_ready": sdk_ready,
+            "governance_api": gov,
         },
         "schema": schema,
         "degraded": degraded,
@@ -244,7 +274,87 @@ def view_health() -> dict:
     }
 
 
-def view_permissions() -> dict:
+def classify_event(path: str, detail: str = "", action: str = "") -> str:
+    blob = " ".join([path or "", detail or "", action or ""]).lower()
+    if any(token in blob for token in ("/favorit", "/bookmark", "favorite")):
+        return "收藏夹"
+    if any(token in blob for token in ("/search", "/rag", "/retriev", "/query", "/ask")):
+        return "RAG 检索"
+    if any(token in blob for token in ("/document", "/ingest", "/upload", "/assets", "/knowledge-file", "/files")):
+        return "文档入库"
+    if any(token in blob for token in ("/spaces", "/kbs", "/members", "/grants", "/permission", "/bind")):
+        return "空间治理"
+    return "其他"
+
+
+def _env_space_ids() -> list[str]:
+    raw = os.environ.get("KNOWLEDGEOS_CONSOLE_SPACE_IDS", "")
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def probe_governance_api(timeout: float = 0.6) -> dict:
+    base = sdk_base_url()
+    result = curl_http("{0}/v1/health".format(base), timeout=timeout, headers=sdk_auth_headers())
+    result["base"] = base
+    result["is_official_18210"] = base == OFFICIAL_SDK_BASE
+    return result
+
+
+def fetch_space_bound_kbs(space_ids: list[str]) -> dict:
+    unique_ids: list[str] = []
+    for item in space_ids:
+        if item and item not in unique_ids:
+            unique_ids.append(item)
+    probe = probe_governance_api()
+    if not unique_ids:
+        return {
+            "ok": False,
+            "degraded": True,
+            "reason": "NO_SPACE_ID",
+            "sdk": probe,
+            "spaces": [],
+            "note": "未指定 space_id。可在视图中输入，或设置 KNOWLEDGEOS_CONSOLE_SPACE_IDS。SDK 离线时仍展示冻结钉与本地/官方策略矩阵。",
+        }
+    if not probe.get("ok"):
+        return {
+            "ok": False,
+            "degraded": True,
+            "reason": "SDK_OFFLINE",
+            "sdk": probe,
+            "spaces": [{"space_id": sid, "ok": False, "error": "SDK_OFFLINE", "kbs": []} for sid in unique_ids],
+            "note": "GET /v2/spaces/{space_id}/kbs 不可用，已优雅降级。权限天花板、官方目录与（若可用）只读活体盘点仍可展示。",
+        }
+    spaces = []
+    all_ok = True
+    for sid in unique_ids:
+        url = "{0}/v2/spaces/{1}/kbs".format(sdk_base_url(), urllib.parse.quote(sid, safe=""))
+        result = curl_http(url, timeout=3.0, headers=sdk_auth_headers())
+        entry: dict = {"space_id": sid, "ok": False, "http_code": result.get("http_code"), "kbs": [], "url": url}
+        if result.get("ok"):
+            try:
+                payload = json.loads(result.get("body") or "{}")
+            except json.JSONDecodeError:
+                payload = {}
+            kbs = payload.get("kbs") if isinstance(payload, dict) else None
+            if kbs is None and isinstance(payload, list):
+                kbs = payload
+            entry["ok"] = True
+            entry["kbs"] = kbs or []
+        else:
+            all_ok = False
+            entry["error"] = result.get("error") or "HTTP_{0}".format(result.get("http_code"))
+        spaces.append(entry)
+    return {
+        "ok": all_ok,
+        "degraded": not all_ok,
+        "reason": None if all_ok else "PARTIAL_OR_FAILED",
+        "sdk": probe,
+        "spaces": spaces,
+        "note": "数据来自 GET /v2/spaces/{space_id}/kbs。本控制台只读展示，不执行绑定或解绑。",
+    }
+
+
+def view_permissions(space_ids: list[str] | None = None) -> dict:
     inventory = {"ok": False}
     ok, raw = psql(
         "SELECT 'tenants' AS k, count(*)::text FROM ks_v7_tenant "
@@ -275,8 +385,8 @@ def view_permissions() -> dict:
         if ok_a:
             agents = [
                 {
-                    "deny_personal_spaces": r["deny_personal_spaces"] == "1",
-                    "active": r["active"] == "1",
+                    "deny_personal_spaces": r["deny_personal_spaces"] == "1" or r["deny_personal_spaces"] == "t" or r["deny_personal_spaces"] == "true",
+                    "active": r["active"] == "1" or r["active"] == "t" or r["active"] == "true",
                     "count": int(r["count"]),
                 }
                 for r in parse_rows(raw_a, ["deny_personal_spaces", "active", "count"])
@@ -288,8 +398,11 @@ def view_permissions() -> dict:
         {"id": tid, "official_en": RESERVED_TITLES[tid], "zh": RESERVED_TITLES_ZH[tid]}
         for tid in sorted(RESERVED_TITLES, key=lambda x: int(x.split("-")[1]))
     ]
+    requested = list(space_ids or []) + _env_space_ids()
+    bound = fetch_space_bound_kbs(requested)
     return {
         "captured_at": now_iso(),
+        "console_version": CONSOLE_VERSION,
         "title_mapping_note": TITLE_MAPPING_NOTE,
         "layers": list(FIVE_LAYERS),
         "official_actions": list(OFFICIAL_ACTIONS),
@@ -299,12 +412,24 @@ def view_permissions() -> dict:
         "live_inventory": inventory,
         "official_t08": {"id": "T-08", "official_en": RESERVED_TITLES["T-08"], "zh": RESERVED_TITLES_ZH["T-08"]},
         "personal_isolation_official_cases": ["T-05", "T-06", "T-07", "T-10"],
+        "bound_kbs": bound,
     }
 
 
-def _is_denied_security(kind: str, detail: str) -> bool:
+def _is_denied_security(kind: str, detail: str, http_status=None) -> bool:
     blob = "{0} {1}".format(kind, detail).upper()
-    return "PERMISSION_DENIED" in blob or " HTTP 403" in blob or blob.startswith("403") or "\"403\"" in blob or "STATUS\":403" in blob or "STATUS: 403" in blob
+    if http_status == 403:
+        return True
+    return (
+        "PERMISSION_DENIED" in blob
+        or " HTTP 403" in blob
+        or blob.startswith("403")
+        or '"403"' in blob
+        or "STATUS\":403" in blob
+        or "STATUS: 403" in blob
+        or "HTTP_STATUS\": 403" in blob
+        or "HTTP_STATUS\":403" in blob
+    )
 
 
 def _is_denied_audit(decision: str, reason: str) -> bool:
@@ -312,7 +437,30 @@ def _is_denied_audit(decision: str, reason: str) -> bool:
     return decision.lower() == "deny" or "DENIED" in blob or "PERMISSION_DENIED" in blob
 
 
-def fetch_security_events(query: str, denied_only: bool, limit: int) -> tuple[bool, list[dict] | str]:
+def _match_filters(path: str, method: str, http_status, path_prefix: str, method_filter: str, http_status_filter) -> bool:
+    if path_prefix and not (path or "").startswith(path_prefix):
+        return False
+    if method_filter and (method or "").upper() != method_filter.upper():
+        return False
+    if http_status_filter is not None:
+        try:
+            current = int(http_status) if http_status not in (None, "") else None
+        except (TypeError, ValueError):
+            current = None
+        if current != http_status_filter:
+            return False
+    return True
+
+
+def fetch_security_events(
+    query: str,
+    denied_only: bool,
+    limit: int,
+    path_prefix: str = "",
+    method_filter: str = "",
+    http_status_filter=None,
+    category: str = "",
+) -> tuple[bool, list[dict] | str]:
     ok, raw = psql(
         "SELECT seq::text, tenant_id, at::text, kind, detail "
         "FROM ks_v7_security_event ORDER BY seq DESC LIMIT 500;"
@@ -323,6 +471,7 @@ def fetch_security_events(query: str, denied_only: bool, limit: int) -> tuple[bo
     q = (query or "").strip().lower()
     for rec in parse_rows(raw, ["seq", "tenant_id", "at", "kind", "detail"]):
         keys = {}
+        http_status = None
         try:
             parsed = json.loads(rec["detail"]) if rec["detail"] else {}
             if isinstance(parsed, dict):
@@ -332,13 +481,22 @@ def fetch_security_events(query: str, denied_only: bool, limit: int) -> tuple[bo
                 rec["path"] = parsed.get("path")
                 rec["method"] = parsed.get("method")
                 rec["request_id"] = parsed.get("request_id")
+                rec["decision"] = parsed.get("decision")
+                rec["reason_code"] = parsed.get("reason_code")
+                http_status = parsed.get("http_status") or parsed.get("status")
         except json.JSONDecodeError:
             parsed = None
+        rec["http_status"] = http_status
         rec["v21_keys"] = keys
         rec["seven_keys_complete"] = len(keys) == 7
-        rec["permission_denied"] = _is_denied_security(rec.get("kind") or "", rec.get("detail") or "")
+        rec["permission_denied"] = _is_denied_security(rec.get("kind") or "", rec.get("detail") or "", http_status)
         rec["seq"] = int(rec["seq"]) if rec["seq"] else 0
         rec["source"] = "ks_v7_security_event"
+        rec["category"] = classify_event(rec.get("path") or "", rec.get("detail") or "")
+        if not _match_filters(rec.get("path") or "", rec.get("method") or "", rec.get("http_status"), path_prefix, method_filter, http_status_filter):
+            continue
+        if category and rec["category"] != category:
+            continue
         hay = " ".join(
             [
                 rec.get("tenant_id") or "",
@@ -346,6 +504,7 @@ def fetch_security_events(query: str, denied_only: bool, limit: int) -> tuple[bo
                 rec.get("detail") or "",
                 rec.get("path") or "",
                 rec.get("method") or "",
+                rec.get("category") or "",
                 " ".join(str(v) for v in keys.values()),
             ]
         ).lower()
@@ -359,7 +518,15 @@ def fetch_security_events(query: str, denied_only: bool, limit: int) -> tuple[bo
     return True, rows
 
 
-def fetch_legacy_audit(query: str, denied_only: bool, limit: int) -> tuple[bool, list[dict] | str]:
+def fetch_legacy_audit(
+    query: str,
+    denied_only: bool,
+    limit: int,
+    path_prefix: str = "",
+    method_filter: str = "",
+    http_status_filter=None,
+    category: str = "",
+) -> tuple[bool, list[dict] | str]:
     ok, raw = psql(
         "SELECT event_id, org_id, occurred_at, actor_id, agent_id, action, "
         "decision_effect, reason_code, policy_generation, resource_uri, doc_id "
@@ -386,7 +553,15 @@ def fetch_legacy_audit(query: str, denied_only: bool, limit: int) -> tuple[bool,
         ],
     ):
         rec["source"] = "audit_events"
+        rec["path"] = rec.get("resource_uri") or ""
+        rec["method"] = ""
+        rec["http_status"] = 403 if (rec.get("decision_effect") or "").lower() == "deny" else None
         rec["permission_denied"] = _is_denied_audit(rec.get("decision_effect") or "", rec.get("reason_code") or "")
+        rec["category"] = classify_event(rec.get("path") or "", rec.get("action") or "", rec.get("action") or "")
+        if not _match_filters(rec.get("path") or "", rec.get("method") or "", rec.get("http_status"), path_prefix, method_filter, http_status_filter):
+            continue
+        if category and rec["category"] != category:
+            continue
         hay = " ".join(str(v or "") for v in rec.values()).lower()
         if q and q not in hay:
             continue
@@ -398,33 +573,137 @@ def fetch_legacy_audit(query: str, denied_only: bool, limit: int) -> tuple[bool,
     return True, rows
 
 
-def try_audit_api() -> dict:
-    url = os.environ.get("KNOWLEDGEOS_AUDIT_EVENTS_URL", "http://127.0.0.1:18210/v2/audit/events")
-    result = curl_http(url)
+def fetch_audit_api(
+    query: str,
+    denied_only: bool,
+    limit: int,
+    path_prefix: str = "",
+    method_filter: str = "",
+    http_status_filter=None,
+    category: str = "",
+) -> dict:
+    params = {"limit": str(limit)}
+    if query:
+        params["q"] = query
+    if denied_only:
+        params["denied_only"] = "1"
+    if path_prefix:
+        params["path_prefix"] = path_prefix
+    if method_filter:
+        params["method"] = method_filter
+    if http_status_filter is not None:
+        params["http_status"] = str(http_status_filter)
+    url = "{0}/v2/audit/events?{1}".format(sdk_base_url(), urllib.parse.urlencode(params))
+    result = curl_http(url, timeout=3.0, headers=sdk_auth_headers())
     result["attempted"] = True
+    result["filters_sent"] = params
     result["note"] = (
-        "团队 A 的 GET /v2/audit/events 在当前冻结钉 v2 路由表中未必已挂载；"
-        "18210 未在线或返回非 2xx 时，控制台回退到 ks_v7_security_event / audit_events 只读查询。"
+        "对接 GET /v2/audit/events，支持 path_prefix、method、http_status。"
+        "官方 18210 未在线或返回非 2xx 时，控制台回退到 ks_v7_security_event / audit_events，并在本地套用同一组筛选。"
     )
+    events: list[dict] = []
+    if result.get("ok"):
+        try:
+            payload = json.loads(result.get("body") or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        raw_events = []
+        if isinstance(payload, dict):
+            raw_events = payload.get("events") or payload.get("items") or []
+        elif isinstance(payload, list):
+            raw_events = payload
+        for ev in raw_events:
+            if not isinstance(ev, dict):
+                continue
+            path = ev.get("path") or ev.get("request_path") or ""
+            method = ev.get("method") or ev.get("http_method") or ""
+            http_status = ev.get("http_status") or ev.get("status")
+            rec = dict(ev)
+            rec["path"] = path
+            rec["method"] = method
+            rec["http_status"] = http_status
+            rec["source"] = "audit_api"
+            rec["category"] = ev.get("category") or classify_event(path, json.dumps(ev, ensure_ascii=False))
+            rec["permission_denied"] = bool(
+                ev.get("permission_denied")
+                or ev.get("decision") == "PERMISSION_DENIED"
+                or http_status == 403
+            )
+            rec["v21_keys"] = {key: ev.get(key) for _h, key in V21_HEADER_TO_KEY if ev.get(key) not in (None, "")}
+            rec["seven_keys_complete"] = len(rec["v21_keys"]) == 7
+            if not _match_filters(path, method, http_status, path_prefix, method_filter, http_status_filter):
+                continue
+            if category and rec["category"] != category:
+                continue
+            if denied_only and not rec["permission_denied"]:
+                continue
+            if query:
+                hay = " ".join(str(v) for v in rec.values()).lower()
+                if query.strip().lower() not in hay:
+                    continue
+            events.append(rec)
+        result["events"] = events
+        result["denied_in_page"] = sum(1 for ev in events if ev.get("permission_denied"))
+    else:
+        result["events"] = []
+        result["denied_in_page"] = 0
+    # Do not echo response bodies that might be huge; body_preview already truncated.
+    result.pop("body", None)
     return result
 
 
-def view_audit(query: str = "", denied_only: bool = False, limit: int = 100, source: str = "all") -> dict:
+def group_by_category(events: list[dict]) -> dict[str, list[dict]]:
+    grouped = {name: [] for name in EVENT_CATEGORIES}
+    for ev in events:
+        cat = ev.get("category") or "其他"
+        if cat not in grouped:
+            cat = "其他"
+        grouped[cat].append(ev)
+    return grouped
+
+
+def view_audit(
+    query: str = "",
+    denied_only: bool = False,
+    limit: int = 100,
+    source: str = "all",
+    path_prefix: str = "",
+    method: str = "",
+    http_status=None,
+    category: str = "",
+) -> dict:
     limit = max(1, min(int(limit or 100), 500))
-    security_ok, security = fetch_security_events(query, denied_only, limit)
-    legacy_ok, legacy = fetch_legacy_audit(query, denied_only, limit)
+    security_ok, security = fetch_security_events(query, denied_only, limit, path_prefix, method, http_status, category)
+    legacy_ok, legacy = fetch_legacy_audit(query, denied_only, limit, path_prefix, method, http_status, category)
+    api = fetch_audit_api(query, denied_only, limit, path_prefix, method, http_status, category)
+    api_events = api.get("events") or []
+    preferred = api_events if api.get("ok") else (security if security_ok else [])
     return {
         "captured_at": now_iso(),
+        "console_version": CONSOLE_VERSION,
         "query": query,
         "denied_only": denied_only,
         "limit": limit,
+        "filters": {
+            "q": query,
+            "denied_only": denied_only,
+            "path_prefix": path_prefix,
+            "method": method,
+            "http_status": http_status,
+            "category": category,
+            "source": source,
+            "limit": limit,
+        },
         "seven_keys": [{"header": h, "field": k} for h, k in V21_HEADER_TO_KEY],
-        "api": try_audit_api(),
+        "categories": list(EVENT_CATEGORIES),
+        "api": api,
+        "classified": group_by_category(preferred),
         "ks_v7_security_event": {
             "ok": security_ok,
             "error": None if security_ok else security,
             "events": security if security_ok else [],
             "denied_in_page": sum(1 for ev in (security if security_ok else []) if ev.get("permission_denied")),
+            "classified": group_by_category(security if security_ok else []),
         },
         "audit_events": {
             "ok": legacy_ok,
@@ -432,82 +711,86 @@ def view_audit(query: str = "", denied_only: bool = False, limit: int = 100, sou
             "events": legacy if legacy_ok else [],
             "denied_in_page": sum(1 for ev in (legacy if legacy_ok else []) if ev.get("permission_denied")),
         },
-        "highlight_rule": "含 PERMISSION_DENIED、HTTP 403，或 audit_events.decision_effect=deny 的记录以红色高亮，并可导出 CSV / JSON。",
     }
 
 
 def parse_switch(raw: str | None) -> str:
     if raw is None or raw == "":
         return "unset"
-    val = raw.strip().lower()
-    if val in {"1", "true", "yes", "on"}:
+    lowered = raw.strip().lower()
+    if lowered in {"1", "true", "yes", "on"}:
         return "true"
-    if val in {"0", "false", "no", "off"}:
+    if lowered in {"0", "false", "no", "off"}:
         return "false"
-    return "non_boolean"
+    return "other"
 
 
 def view_backup() -> dict:
     evidence = ops_root() / "runbooks" / "p2-precheck" / "evidence" / "WAVE_V22_C1_BACKUP_RESTORE_EVIDENCE.json"
     ledger = None
-    error = None
+    ledger_error = None
     if evidence.is_file():
-        data = json.loads(evidence.read_text(encoding="utf-8"))
-        ledger = {
-            "result": data.get("result"),
-            "authorization": data.get("authorization"),
-            "governance_order": data.get("governance_order"),
-            "backup_sha256": (data.get("backup") or {}).get("sha256"),
-            "backup_bytes": (data.get("backup") or {}).get("bytes"),
-            "backup_started_at": (data.get("backup") or {}).get("started_at"),
-            "backup_finished_at": (data.get("backup") or {}).get("finished_at"),
-            "rto_seconds": (data.get("restore") or {}).get("rto_seconds"),
-            "consistency_pass": (data.get("consistency") or {}).get("pass"),
-            "official_still_healthy": data.get("official_still_healthy"),
-            "temporary_database": (data.get("temporary_restore_target") or {}).get("database"),
-            "temporary_still_present": (data.get("temporary_restore_target") or {}).get("still_present"),
-            "dump_committed": (data.get("backup") or {}).get("committed"),
-            "host_path_recorded": (data.get("backup") or {}).get("host_path"),
-            "gitignored": (data.get("backup") or {}).get("gitignored"),
-            "source_database": (data.get("backup") or {}).get("source_database"),
-        }
+        try:
+            data = json.loads(evidence.read_text(encoding="utf-8"))
+            consistency = data.get("consistency") or {}
+            backup = data.get("backup") or {}
+            restore = data.get("restore") or {}
+            temporary = data.get("temporary_restore_target") or {}
+            ledger = {
+                "result": data.get("result"),
+                "authorization": data.get("authorization"),
+                "governance_order": data.get("governance_order"),
+                "backup_sha256": backup.get("sha256"),
+                "backup_bytes": backup.get("bytes"),
+                "backup_started_at": backup.get("started_at"),
+                "backup_finished_at": backup.get("finished_at"),
+                "rto_seconds": restore.get("rto_seconds"),
+                "consistency_pass": consistency.get("pass") if consistency.get("pass") is not None else consistency.get("consistent"),
+                "official_still_healthy": data.get("official_still_healthy"),
+                "temporary_database": temporary.get("database"),
+                "temporary_still_present": temporary.get("still_present"),
+                "dump_committed": backup.get("committed"),
+                "host_path_recorded": backup.get("host_path"),
+                "gitignored": backup.get("gitignored"),
+                "source_database": backup.get("source_database"),
+            }
+        except json.JSONDecodeError as exc:
+            ledger_error = str(exc)
     else:
-        error = "尚未找到冷备证据文件；请先运行 p2_precheck_backup_restore_drill.py。"
-
-    file_env = load_env_file(env_file_path())
+        ledger_error = "尚未找到冷备证据文件；请先运行 p2_precheck_backup_restore_drill.py。"
+    env_loaded = load_env_file(env_file_path())
     observed = {
         "OPENBOT_KNOWLEDGE_SDK_V2_ENABLED": parse_switch(
-            os.environ.get("OPENBOT_KNOWLEDGE_SDK_V2_ENABLED", file_env.get("OPENBOT_KNOWLEDGE_SDK_V2_ENABLED"))
+            os.environ.get("OPENBOT_KNOWLEDGE_SDK_V2_ENABLED") or env_loaded.get("OPENBOT_KNOWLEDGE_SDK_V2_ENABLED")
         ),
         "SPACE_FAVORITES_V7_ADAPTER_ENABLED": parse_switch(
-            os.environ.get("SPACE_FAVORITES_V7_ADAPTER_ENABLED", file_env.get("SPACE_FAVORITES_V7_ADAPTER_ENABLED"))
+            os.environ.get("SPACE_FAVORITES_V7_ADAPTER_ENABLED") or env_loaded.get("SPACE_FAVORITES_V7_ADAPTER_ENABLED")
         ),
         "EXPERIMENTAL_V3_ENABLED": parse_switch(
-            os.environ.get("EXPERIMENTAL_V3_ENABLED", file_env.get("EXPERIMENTAL_V3_ENABLED"))
+            os.environ.get("EXPERIMENTAL_V3_ENABLED") or env_loaded.get("EXPERIMENTAL_V3_ENABLED")
         ),
         "schema_v7_prod_migration_authorized": parse_switch(
-            os.environ.get("SCHEMA_V7_PROD_MIGRATION_AUTHORIZED", file_env.get("SCHEMA_V7_PROD_MIGRATION_AUTHORIZED"))
+            os.environ.get("SCHEMA_V7_PROD_MIGRATION_AUTHORIZED") or env_loaded.get("SCHEMA_V7_PROD_MIGRATION_AUTHORIZED")
         ),
     }
-    # Production-required posture. Observed env on this isolated host may differ for Staging v2 drills.
-    production_required = {
-        "OPENBOT_KNOWLEDGE_SDK_V2_ENABLED": "false_or_unset",
-        "SPACE_FAVORITES_V7_ADAPTER_ENABLED": "false_or_unset",
-        "EXPERIMENTAL_V3_ENABLED": "false",
-        "fail_closed": True,
-        "rollback_label": "0 字节熔断回退（双开关关闭 + fail-closed，不输出密钥或业务载荷）",
-    }
-    both_off = observed["OPENBOT_KNOWLEDGE_SDK_V2_ENABLED"] in {"false", "unset"} and observed[
-        "SPACE_FAVORITES_V7_ADAPTER_ENABLED"
-    ] in {"false", "unset"}
+    zero_byte = (
+        observed["OPENBOT_KNOWLEDGE_SDK_V2_ENABLED"] in {"false", "unset"}
+        and observed["SPACE_FAVORITES_V7_ADAPTER_ENABLED"] in {"false", "unset"}
+    )
     return {
         "captured_at": now_iso(),
-        "ledger_error": error,
+        "console_version": CONSOLE_VERSION,
         "ledger": ledger,
+        "ledger_error": ledger_error,
         "circuit_breaker": {
-            "production_required": production_required,
             "observed_process_or_env_file": observed,
-            "observed_is_zero_byte_rollback": both_off,
+            "observed_is_zero_byte_rollback": zero_byte,
+            "production_required": {
+                "OPENBOT_KNOWLEDGE_SDK_V2_ENABLED": False,
+                "SPACE_FAVORITES_V7_ADAPTER_ENABLED": False,
+                "fail_closed": True,
+                "rollback_label": "双开关关闭 + fail-closed（0 字节熔断回退）",
+            },
             "four_states": CIRCUIT_BREAKER_STATES,
             "fail_closed": True,
             "note": (
@@ -533,8 +816,12 @@ def to_csv(rows: list[dict], fieldnames: list[str]) -> str:
     return buf.getvalue()
 
 
+def _first(qs: dict, key: str, default: str = "") -> str:
+    return (qs.get(key) or [default])[0]
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "KnowledgeOSOpsConsole/1.0"
+    server_version = "KnowledgeOSOpsConsole/1.1"
 
     def log_message(self, fmt: str, *args) -> None:
         sys.stderr.write("[{0}] {1}\n".format(now_iso(), fmt % args))
@@ -557,6 +844,35 @@ class Handler(BaseHTTPRequestHandler):
     def _fail(self, status: int, message: str) -> None:
         self._json({"ok": False, "error": message, "captured_at": now_iso()}, status)
 
+    def _audit_filters(self, qs: dict) -> dict:
+        query = _first(qs, "q")
+        denied_only = _first(qs, "denied_only", "0") in {"1", "true", "yes"}
+        try:
+            limit = int(_first(qs, "limit", "100"))
+        except ValueError:
+            limit = 100
+        path_prefix = _first(qs, "path_prefix")
+        method = _first(qs, "method")
+        http_raw = _first(qs, "http_status")
+        http_status = None
+        if http_raw:
+            try:
+                http_status = int(http_raw)
+            except ValueError:
+                http_status = None
+        category = _first(qs, "category")
+        source = _first(qs, "source", "all")
+        return {
+            "query": query,
+            "denied_only": denied_only,
+            "limit": limit,
+            "path_prefix": path_prefix,
+            "method": method,
+            "http_status": http_status,
+            "category": category,
+            "source": source,
+        }
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path
@@ -569,19 +885,33 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/app.js":
                 return self._send_static("app.js", "application/javascript; charset=utf-8")
             if path == "/api/health":
-                return self._json({"ok": True, "service": "knowledgeos-ops-console", "captured_at": now_iso(), "bind": "loopback"})
+                return self._json({
+                    "ok": True,
+                    "service": "knowledgeos-ops-console",
+                    "version": CONSOLE_VERSION,
+                    "captured_at": now_iso(),
+                    "bind": "loopback",
+                })
             if path == "/api/view/health":
                 return self._json(view_health())
             if path == "/api/view/permissions":
-                return self._json(view_permissions())
+                space_ids = qs.get("space_id") or qs.get("space_ids") or []
+                return self._json(view_permissions(space_ids=space_ids))
             if path in {"/api/view/audit", "/api/view/audit/export"}:
-                query = (qs.get("q") or [""])[0]
-                denied_only = (qs.get("denied_only") or ["0"])[0] in {"1", "true", "yes"}
-                limit = int((qs.get("limit") or ["100"])[0])
-                data = view_audit(query=query, denied_only=denied_only, limit=limit)
+                filters = self._audit_filters(qs)
+                data = view_audit(
+                    query=filters["query"],
+                    denied_only=filters["denied_only"],
+                    limit=filters["limit"],
+                    source=filters["source"],
+                    path_prefix=filters["path_prefix"],
+                    method=filters["method"],
+                    http_status=filters["http_status"],
+                    category=filters["category"],
+                )
                 if path.endswith("/export"):
-                    fmt = ((qs.get("format") or ["json"])[0] or "json").lower()
-                    source = ((qs.get("source") or ["security"])[0] or "security").lower()
+                    fmt = (_first(qs, "format", "json") or "json").lower()
+                    source = (filters["source"] or "security").lower()
                     if source == "audit_events":
                         rows = data["audit_events"]["events"]
                         fields = [
@@ -597,7 +927,37 @@ class Handler(BaseHTTPRequestHandler):
                             "policy_generation",
                             "resource_uri",
                             "doc_id",
+                            "category",
                             "permission_denied",
+                            "http_status",
+                        ]
+                    elif source in {"audit_api", "api"}:
+                        rows = data["api"].get("events") or []
+                        fields = [
+                            "source",
+                            "event_id",
+                            "tenant_id",
+                            "user_id",
+                            "agent_id",
+                            "method",
+                            "path",
+                            "http_status",
+                            "decision",
+                            "reason_code",
+                            "category",
+                            "permission_denied",
+                            "trace_id",
+                            "run_id",
+                            "plan_id",
+                            "policy_generation",
+                            "request_id",
+                            "v21_tenant_id",
+                            "v21_user_id",
+                            "v21_agent_id",
+                            "v21_trace_id",
+                            "v21_run_id",
+                            "v21_plan_id",
+                            "v21_policy_generation",
                         ]
                     else:
                         rows = data["ks_v7_security_event"]["events"]
@@ -609,6 +969,8 @@ class Handler(BaseHTTPRequestHandler):
                             "kind",
                             "method",
                             "path",
+                            "http_status",
+                            "category",
                             "request_id",
                             "permission_denied",
                             "seven_keys_complete",
@@ -622,8 +984,21 @@ class Handler(BaseHTTPRequestHandler):
                             "v21_policy_generation",
                         ]
                     stamp = datetime.now(TZ).strftime("%Y%m%dT%H%M%S")
+                    export_meta = {
+                        "exported_at": now_iso(),
+                        "filters": data.get("filters"),
+                        "query": filters["query"],
+                        "denied_only": filters["denied_only"],
+                        "path_prefix": filters["path_prefix"],
+                        "method": filters["method"],
+                        "http_status": filters["http_status"],
+                        "category": filters["category"],
+                        "source": source,
+                    }
                     if fmt == "csv":
-                        payload = to_csv(rows, fields).encode("utf-8-sig")
+                        # Preserve active filters as a leading comment line plus columns.
+                        header_note = "# filters=" + json.dumps(export_meta["filters"], ensure_ascii=False) + "\n"
+                        payload = (header_note + to_csv(rows, fields)).encode("utf-8-sig")
                         filename = "knowledgeos-audit-{0}.csv".format(stamp)
                         return self._send(
                             200,
@@ -631,7 +1006,7 @@ class Handler(BaseHTTPRequestHandler):
                             "text/csv; charset=utf-8",
                             {"Content-Disposition": "attachment; filename={0}".format(filename)},
                         )
-                    payload = json.dumps({"exported_at": now_iso(), "query": query, "denied_only": denied_only, "events": rows}, ensure_ascii=False, indent=2).encode("utf-8")
+                    payload = json.dumps({**export_meta, "events": rows}, ensure_ascii=False, indent=2).encode("utf-8")
                     filename = "knowledgeos-audit-{0}.json".format(stamp)
                     return self._send(
                         200,
@@ -654,7 +1029,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="KnowledgeOS Ops Console V1")
+    parser = argparse.ArgumentParser(description="KnowledgeOS Ops Console V1.1")
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=int(os.environ.get("OPS_CONSOLE_PORT", "18721")))
     args = parser.parse_args()
@@ -664,7 +1039,7 @@ def main() -> int:
     httpd = ThreadingHTTPServer((args.bind, args.port), Handler)
     host, port = httpd.server_address[:2]
     sys.stderr.write(
-        "KnowledgeOS Ops Console V1 listening on http://{0}:{1}/  (Asia/Shanghai {2})\n".format(host, port, now_iso())
+        "KnowledgeOS Ops Console V1.1 listening on http://{0}:{1}/  (Asia/Shanghai {2})\n".format(host, port, now_iso())
     )
     try:
         httpd.serve_forever()

@@ -1,0 +1,49 @@
+[2026-11-30 11:39:10 CST] Demo-Prod pilot offline dry-run starting
+[2026-11-30 11:39:10 CST] dir=/Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/demo-prod-pilot
+[2026-11-30 11:39:10 CST] this_wave_must_not_launch_the_stack=true
+[2026-11-30 11:39:10 CST] PASS  exists_start.sh  /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/demo-prod-pilot/start.sh
+[2026-11-30 11:39:10 CST] PASS  bash_n_start.sh
+[2026-11-30 11:39:10 CST] PASS  exists_stop.sh  /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/demo-prod-pilot/stop.sh
+[2026-11-30 11:39:10 CST] PASS  bash_n_stop.sh
+[2026-11-30 11:39:10 CST] PASS  exists_patrol.sh  /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/demo-prod-pilot/patrol.sh
+[2026-11-30 11:39:10 CST] PASS  bash_n_patrol.sh
+[2026-11-30 11:39:10 CST] PASS  exists_dryrun.sh  /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/demo-prod-pilot/dryrun.sh
+[2026-11-30 11:39:10 CST] PASS  bash_n_dryrun.sh
+[2026-11-30 11:39:10 CST] PASS  exists_dryrun.py  /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/demo-prod-pilot/dryrun.py
+[2026-11-30 11:39:10 CST] PASS  py_compile_dryrun.py
+[2026-11-30 11:39:10 CST] PASS  compose_project_name
+[2026-11-30 11:39:10 CST] PASS  compose_db_name_not_official
+[2026-11-30 11:39:10 CST] PASS  bind_loopback
+[2026-11-30 11:39:10 CST] PASS  planned_port_documented_postgres  25432
+[2026-11-30 11:39:10 CST] PASS  planned_port_not_forbidden_postgres  25432
+[2026-11-30 11:39:10 CST] PASS  planned_port_documented_qdrant  26333
+[2026-11-30 11:39:10 CST] PASS  planned_port_not_forbidden_qdrant  26333
+[2026-11-30 11:39:10 CST] PASS  planned_port_documented_sdk  28210
+[2026-11-30 11:39:10 CST] PASS  planned_port_not_forbidden_sdk  28210
+[2026-11-30 11:39:10 CST] PASS  planned_port_documented_ops_console  28721
+[2026-11-30 11:39:10 CST] PASS  planned_port_not_forbidden_ops_console  28721
+[2026-11-30 11:39:10 CST] PASS  no_official_host_ports_in_plan  overlap=
+[2026-11-30 11:39:10 CST] PASS  name_not_reused_knowledgeos_v21_staging  knowledgeos-v21-staging
+[2026-11-30 11:39:10 CST] PASS  name_not_reused_knowledgeos_v21_staging_qdrant  knowledgeos_v21_staging_qdrant
+[2026-11-30 11:39:10 CST] PASS  name_not_reused_knowledgeos_v21_staging_pgdata  knowledgeos_v21_staging_pgdata
+[2026-11-30 11:39:10 CST] PASS  name_not_reused_knowledgeos_v21_staging_qdrant  knowledgeos-v21-staging-qdrant
+[2026-11-30 11:39:10 CST] PASS  name_not_reused_knowledgeos_v21_staging_net  knowledgeos_v21_staging_net
+[2026-11-30 11:39:10 CST] PASS  name_not_reused_knowledgeos_v21_staging_postgres  knowledgeos-v21-staging-postgres
+[2026-11-30 11:39:10 CST] PASS  name_not_reused_knowledgeos_v21_staging  knowledgeos_v21_staging
+[2026-11-30 11:39:10 CST] PASS  example_passwords_are_placeholders  n=1
+[2026-11-30 11:39:10 CST] PASS  example_not_real_env_filename_committed_only_as_example
+[2026-11-30 11:39:10 CST] PASS  real_env_not_present_in_tree
+[2026-11-30 11:39:11 CST] PASS  docker_compose_config_ok  name: knowledgeos-v22-demo-prod-pilot | services: |   postgres: |     container_name: knowledgeos-v22-demo-prod-pilot-postgres |     environment: |       POSTGRES_DB: knowledgeos_v22_demo_prod_pilot |       POSTGRES_PASSWORD: change-me-to-a-strong-random-value |       POSTGRES_USER: postgres |     healthcheck: |       test: |         - CMD-SHELL |         - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" |       timeo
+[2026-11-30 11:39:11 CST] PASS  config_project_isolated
+[2026-11-30 11:39:11 CST] PASS  config_does_not_name_official_containers
+[2026-11-30 11:39:11 CST] PASS  config_host_postgres_25432
+[2026-11-30 11:39:11 CST] PASS  config_host_qdrant_26333
+[2026-11-30 11:39:11 CST] PASS  config_not_a_runtime_up  invoked 'config' only
+[2026-11-30 11:39:11 CST] PASS  start_sh_refuses_without_auth
+[2026-11-30 11:39:11 CST] PASS  start_sh_refuses_this_wave_auth
+[2026-11-30 11:39:14 CST] PASS  stop_sh_refuses_without_auth
+[2026-11-30 11:39:14 CST] PASS  official_postgres_still_healthy  healthy
+[2026-11-30 11:39:14 CST] PASS  official_qdrant_readyz_200  200
+[2026-11-30 11:39:14 CST] PASS  dryrun_did_not_start_pilot_stack
+[2026-11-30 11:39:14 CST] dry-run finished failures=0
+[2026-11-30 11:39:14 CST] wrote /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/evidence/WAVE_V22_C2_DEMO_PROD_PILOT_DRYRUN.log

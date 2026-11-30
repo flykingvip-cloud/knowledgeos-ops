@@ -52,3 +52,7 @@ __pycache__/
 # Wave-V22-C1 ops-console runtime (keep self-test logs in evidence/, not here)
 ops-console/.local/
 ops-console/logs/
+
+# Wave-V22-C2 demo-prod pilot local env and dry-run temp files
+**/.env.demo-prod-pilot
+**/.dryrun-env.tmp

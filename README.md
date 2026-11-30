@@ -90,11 +90,27 @@ not authorize production migration or a new Demo-Prod host.
 
 - `runbooks/p2-precheck/` — standing-environment checklists and the isolated
   Staging cold-backup / offline-restore drill evidence.
-- `ops-console/` — KnowledgeOS Ops Console V1 (loopback only). Start with
-  `ops-console/start.sh` and open `http://127.0.0.1:18721/`.
-- `pharma-uat/` — 100% synthetic Pharma UAT Kit V1 and the 15-minute
-  on-site acceptance script. Seed scripts refuse official Staging.
-- `V22_C1_TEAM_C_PHARMA_UAT_STAGE1_DELIVERY_REPORT.md` — package receipt.
+- `ops-console/` — originally KnowledgeOS Ops Console V1 (loopback only).
+- `pharma-uat/` — originally 100% synthetic Pharma UAT Kit V1.
+- `V22_C1_TEAM_C_PHARMA_UAT_STAGE1_DELIVERY_REPORT.md` — Stage 1 receipt.
+
+## Wave-V22-C2 deliverables (Pharma UAT Stage 2)
+
+Authorized by `AUTH-V22-PHARMA-UAT-STAGE2-E2E-CLOSURE` / 总览-01U. Freeze pins
+are unchanged. This wave does not authorize production migration and does
+not authorize launching a Dedicated Demo-Prod host.
+
+- `ops-console/` — KnowledgeOS Ops Console V1.1 (loopback only). Start with
+  `ops-console/start.sh` and open `http://127.0.0.1:18721/`. View 2 calls
+  `GET /v2/spaces/{space_id}/kbs`; view 3 filters `GET /v2/audit/events`.
+  Self-test covers offline degrade and an online Mock SDK.
+- `pharma-uat/` — Pharma UAT Kit V2: four synthetic pipeline documents and
+  the 15-minute five-act acceptance script. Seed scripts still refuse
+  official Staging.
+- `runbooks/p2-precheck/demo-prod-pilot/` — start/stop/patrol scripts and
+  an offline dry-run for a port-isolated standing pilot stack. Scripts
+  only; the stack is not started in this wave.
+- `V22_C2_TEAM_C_PHARMA_UAT_STAGE2_DELIVERY_REPORT.md` — Stage 2 receipt.
 
 ## Evidence
 

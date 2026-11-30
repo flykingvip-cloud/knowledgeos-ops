@@ -38,7 +38,11 @@ async function loadView(id) {
   el.innerHTML = "<p>正在加载…</p>";
   try {
     if (id === "health") el.innerHTML = renderHealth(await getJSON("/api/view/health"));
-    if (id === "permissions") el.innerHTML = renderPermissions(await getJSON("/api/view/permissions"));
+    if (id === "permissions") {
+      el.innerHTML = renderPermissionsShell();
+      bindPermissions(el);
+      await refreshPermissions(el);
+    }
     if (id === "audit") {
       el.innerHTML = renderAuditShell();
       bindAudit(el);
@@ -80,9 +84,10 @@ function renderHealth(data) {
   const degraded = (data.degraded || []).length
     ? `<p>${badge(false, "", "降级：" + data.degraded.join("、"))} 冻结钉与已成功探针仍可验收。</p>`
     : `<p>${badge(true, "核心数据面全部健康", "")}</p>`;
+  const gov = probes.governance_api || {};
   return `
     <h2>系统健康探针与不可变发版三元组</h2>
-    <p class="note">采集时间 ${escapeHtml(data.captured_at)}。冻结文件 SHA-256：<code>${escapeHtml(data.freeze.sha256)}</code></p>
+    <p class="note">采集时间 ${escapeHtml(data.captured_at)}。控制台版本 ${escapeHtml(String(data.console_version || "1.1"))}。冻结文件 SHA-256：<code>${escapeHtml(data.freeze.sha256)}</code></p>
     ${degraded}
     <h3>不可变发版三元组</h3>
     <div class="grid">
@@ -94,8 +99,9 @@ function renderHealth(data) {
     <div class="grid">
       ${card("Postgres 55432", `${badge(pgOk, probes.postgres_55432.health || "healthy", probes.postgres_55432.health || "down")}<br><code>${escapeHtml((probes.postgres_55432.id || "").slice(0,12))}</code>`)}
       ${card("Qdrant 16333 /readyz", `${badge(qdOk, "HTTP " + probes.qdrant_16333_readyz.http_code, "HTTP " + probes.qdrant_16333_readyz.http_code)}`)}
-      ${card("SDK 18210 /v1/health", `${badge(sdkOk, "HTTP " + probes.sdk_18210_health.http_code, "HTTP " + probes.sdk_18210_health.http_code + "（本包未重挂）")}`)}
-      ${card("SDK 18210 /v1/ready", `${badge(probes.sdk_18210_ready.ok, "HTTP " + probes.sdk_18210_ready.http_code, "HTTP " + probes.sdk_18210_ready.http_code)}`)}
+      ${card("官方 SDK 18210 /v1/health", `${badge(sdkOk, "HTTP " + probes.sdk_18210_health.http_code, "HTTP " + probes.sdk_18210_health.http_code + "（本包未重挂）")}`)}
+      ${card("官方 SDK 18210 /v1/ready", `${badge(probes.sdk_18210_ready.ok, "HTTP " + probes.sdk_18210_ready.http_code, "HTTP " + probes.sdk_18210_ready.http_code)}`)}
+      ${card("治理接口基址", `${badge(!!gov.ok, gov.base || "", (gov.base || "") + " 离线")}<br>${escapeHtml(gov.note || "")}`)}
     </div>
     <h3>官方 Staging Schema 锁</h3>
     <div class="grid">
@@ -113,7 +119,37 @@ function renderHealth(data) {
   `;
 }
 
-function renderPermissions(data) {
+function renderPermissionsShell() {
+  return `
+    <div id="perm-static"></div>
+    <h3>空间已绑定知识库（GET /v2/spaces/{space_id}/kbs）</h3>
+    <p class="note">SDK 离线时本区优雅降级，下方官方策略矩阵与（若可用）只读活体盘点仍可验收。本控制台只读回显，不执行绑定或解绑。</p>
+    <div class="toolbar">
+      <input type="text" id="perm-spaces" placeholder="space_id，逗号分隔" value="pharma_demo_space_pipeline_a_ind,pharma_demo_space_pipeline_b_cmc" style="min-width:420px">
+      <button class="btn" id="perm-refresh" type="button">查询已绑定 KB</button>
+    </div>
+    <div id="perm-kbs">正在查询…</div>
+  `;
+}
+
+function bindPermissions(el) {
+  el.querySelector("#perm-refresh").addEventListener("click", () => refreshPermissions(el));
+  el.querySelector("#perm-spaces").addEventListener("keydown", (e) => { if (e.key === "Enter") refreshPermissions(el); });
+}
+
+async function refreshPermissions(el) {
+  const raw = (el.querySelector("#perm-spaces").value || "").trim();
+  const ids = raw.split(",").map((s) => s.trim()).filter(Boolean);
+  const qs = ids.map((id) => "space_id=" + encodeURIComponent(id)).join("&");
+  const data = await getJSON("/api/view/permissions" + (qs ? "?" + qs : ""));
+  if (!el.querySelector("#perm-static").dataset.ready) {
+    el.querySelector("#perm-static").innerHTML = renderPermissionsStatic(data);
+    el.querySelector("#perm-static").dataset.ready = "1";
+  }
+  el.querySelector("#perm-kbs").innerHTML = renderBoundKbs(data.bound_kbs || {});
+}
+
+function renderPermissionsStatic(data) {
   const inv = data.live_inventory;
   const counts = inv.ok ? Object.entries(inv.counts).map(([k,v]) => `<tr><td>${escapeHtml(k)}</td><td>${v}</td></tr>`).join("") : "";
   const spaces = inv.ok ? inv.spaces_by_type_status.map((r) => `<tr><td>${escapeHtml(r.space_type)}</td><td>${escapeHtml(r.status)}</td><td>${r.count}</td></tr>`).join("") : "";
@@ -148,12 +184,62 @@ function renderPermissions(data) {
   `;
 }
 
+function renderBoundKbs(bound) {
+  const sdkOk = bound.sdk && bound.sdk.ok;
+  let html = `<p>治理接口：${badge(!!sdkOk, (bound.sdk && bound.sdk.base) || "在线", ((bound.sdk && bound.sdk.base) || "SDK") + " 离线 / " + escapeHtml(bound.reason || ""))}</p>`;
+  if (bound.note) html += `<p class="note">${escapeHtml(bound.note)}</p>`;
+  const spaces = bound.spaces || [];
+  if (!spaces.length) {
+    html += `<div class="error">没有可展示的已绑定 KB（未指定 space_id 或 SDK 离线）。</div>`;
+    return html;
+  }
+  for (const row of spaces) {
+    html += `<h4>${escapeHtml(row.space_id)} ${row.ok ? badge(true, "HTTP " + (row.http_code || 200), "") : badge(false, "", escapeHtml(row.error || "失败"))}</h4>`;
+    const kbs = row.kbs || [];
+    if (!row.ok) continue;
+    if (!kbs.length) {
+      html += "<p>该空间当前没有已绑定 KB。</p>";
+      continue;
+    }
+    html += `<table><thead><tr><th>kb_id</th><th>标题</th><th>home_space_id</th><th>archived</th><th>样板文档</th></tr></thead><tbody>`;
+    for (const kb of kbs) {
+      const docs = (kb.document_ids || []).map((d) => `<code>${escapeHtml(d)}</code>`).join("<br>");
+      html += `<tr><td><code>${escapeHtml(kb.kb_id || "")}</code></td><td>${escapeHtml(kb.title || "")}</td><td><code>${escapeHtml(kb.home_space_id || "")}</code></td><td>${escapeHtml(String(kb.archived))}</td><td>${docs}</td></tr>`;
+    }
+    html += "</tbody></table>";
+  }
+  return html;
+}
+
 function renderAuditShell() {
   return `
     <h2>七键合规审计日志检索</h2>
-    <p class="note">七键：X-V21-Tenant-Id、User-Id、Agent-Id、Trace-Id、Run-Id、Plan-Id、Policy-Generation。主数据源为 <code>ks_v7_security_event</code>（kind 多为 v21_trace）。控制台同时尝试 GET /v2/audit/events，失败时明确降级。403 / PERMISSION_DENIED / deny 记录红色高亮。</p>
+    <p class="note">七键：X-V21-Tenant-Id、User-Id、Agent-Id、Trace-Id、Run-Id、Plan-Id、Policy-Generation。优先对接 <code>GET /v2/audit/events</code>（path_prefix / method / http_status），并按「空间治理 / 文档入库 / RAG 检索 / 收藏夹」分类。失败时明确降级到 <code>ks_v7_security_event</code>。403 / PERMISSION_DENIED 记录红色高亮。导出保留当前筛选条件。</p>
     <div class="toolbar">
       <input type="search" id="audit-q" placeholder="检索租户、路径、七键或关键字">
+      <input type="text" id="audit-prefix" placeholder="path_prefix，例如 /v2/search">
+      <select id="audit-method">
+        <option value="">全部方法</option>
+        <option>GET</option>
+        <option>POST</option>
+        <option>PUT</option>
+        <option>PATCH</option>
+        <option>DELETE</option>
+      </select>
+      <select id="audit-status">
+        <option value="">全部状态</option>
+        <option value="200">200</option>
+        <option value="403">403</option>
+        <option value="404">404</option>
+      </select>
+      <select id="audit-category">
+        <option value="">全部分类</option>
+        <option>空间治理</option>
+        <option>文档入库</option>
+        <option>RAG 检索</option>
+        <option>收藏夹</option>
+        <option>其他</option>
+      </select>
       <label><input type="checkbox" id="audit-denied"> 仅看拦截 / 拒绝</label>
       <button class="btn" id="audit-search" type="button">检索</button>
       <a class="btn secondary" id="export-json" href="#">导出 JSON</a>
@@ -164,45 +250,79 @@ function renderAuditShell() {
   `;
 }
 
+function auditQuery(el) {
+  const q = el.querySelector("#audit-q").value;
+  const prefix = el.querySelector("#audit-prefix").value;
+  const method = el.querySelector("#audit-method").value;
+  const status = el.querySelector("#audit-status").value;
+  const category = el.querySelector("#audit-category").value;
+  const denied = el.querySelector("#audit-denied").checked;
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (prefix) params.set("path_prefix", prefix);
+  if (method) params.set("method", method);
+  if (status) params.set("http_status", status);
+  if (category) params.set("category", category);
+  if (denied) params.set("denied_only", "1");
+  params.set("limit", "100");
+  return params;
+}
+
 function bindAudit(el) {
   const search = () => refreshAudit(el);
   el.querySelector("#audit-search").addEventListener("click", search);
   el.querySelector("#audit-q").addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
+  el.querySelector("#audit-prefix").addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
 }
 
 async function refreshAudit(el) {
-  const q = el.querySelector("#audit-q").value;
-  const denied = el.querySelector("#audit-denied").checked;
-  const url = `/api/view/audit?q=${encodeURIComponent(q)}&denied_only=${denied ? 1 : 0}&limit=100`;
-  const data = await getJSON(url);
-  const qs = `q=${encodeURIComponent(q)}&denied_only=${denied ? 1 : 0}&limit=100&source=security`;
-  el.querySelector("#export-json").href = `/api/view/audit/export?format=json&${qs}`;
-  el.querySelector("#export-csv").href = `/api/view/audit/export?format=csv&${qs}`;
+  const params = auditQuery(el);
+  const data = await getJSON("/api/view/audit?" + params.toString());
   const apiOk = data.api && data.api.ok;
-  el.querySelector("#audit-api").innerHTML = `<p>GET /v2/audit/events：${badge(apiOk, "HTTP " + data.api.http_code, "HTTP " + data.api.http_code + "（已降级到数据表）")}</p>`;
-  const sec = data.ks_v7_security_event;
-  const aud = data.audit_events;
+  const exportSource = apiOk ? "audit_api" : "security";
+  const exportQs = params.toString() + "&source=" + exportSource;
+  el.querySelector("#export-json").href = `/api/view/audit/export?format=json&${exportQs}`;
+  el.querySelector("#export-csv").href = `/api/view/audit/export?format=csv&${exportQs}`;
+  el.querySelector("#audit-api").innerHTML = `<p>GET /v2/audit/events：${badge(apiOk, "HTTP " + data.api.http_code, "HTTP " + data.api.http_code + "（已降级到数据表）")}；当前筛选 ${escapeHtml(JSON.stringify(data.filters || {}))}</p>`;
+  const preferred = apiOk ? (data.api.events || []) : ((data.ks_v7_security_event || {}).events || []);
+  const classified = data.classified || {};
   let html = "";
-  if (!sec.ok) html += `<div class="error">ks_v7_security_event：${escapeHtml(sec.error)}</div>`;
-  else {
-    html += `<h3>ks_v7_security_event（本页拒绝 ${sec.denied_in_page} / ${sec.events.length}）</h3><table><thead><tr><th>seq</th><th>租户</th><th>kind</th><th>方法 / 路径</th><th>七键完整</th><th>detail 摘要</th></tr></thead><tbody>`;
-    for (const ev of sec.events) {
-      const cls = ev.permission_denied ? "denied" : "";
-      html += `<tr class="${cls}"><td>${ev.seq}</td><td>${escapeHtml(ev.tenant_id)}</td><td>${escapeHtml(ev.kind)}</td><td>${escapeHtml(ev.method || "")} ${escapeHtml(ev.path || "")}</td><td>${ev.seven_keys_complete}</td><td><code>${escapeHtml((ev.detail || "").slice(0, 220))}</code></td></tr>`;
-    }
-    html += "</tbody></table>";
+  html += "<h3>按类别分组（空间治理 / 文档入库 / RAG 检索 / 收藏夹）</h3>";
+  for (const name of (data.categories || Object.keys(classified))) {
+    const rows = classified[name] || [];
+    html += `<h4>${escapeHtml(name)}（${rows.length}）</h4>`;
+    html += renderEventTable(rows);
   }
-  if (!aud.ok) html += `<div class="error">audit_events：${escapeHtml(aud.error)}</div>`;
-  else {
-    html += `<h3>audit_events（本页拒绝 ${aud.denied_in_page} / ${aud.events.length}，含 space_boundary_denied）</h3><p><a class="btn secondary" href="/api/view/audit/export?format=csv&${qs}&source=audit_events">导出本表 CSV</a> <a class="btn secondary" href="/api/view/audit/export?format=json&${qs}&source=audit_events">导出本表 JSON</a></p>`;
-    html += `<table><thead><tr><th>时间</th><th>组织</th><th>动作</th><th>效果</th><th>原因</th><th>actor / agent</th></tr></thead><tbody>`;
+  const sec = data.ks_v7_security_event;
+  if (!apiOk) {
+    if (!sec.ok) html += `<div class="error">ks_v7_security_event：${escapeHtml(sec.error)}</div>`;
+    else html += `<p>降级数据源 ks_v7_security_event：本页拒绝 ${sec.denied_in_page} / ${sec.events.length}</p>`;
+  }
+  const aud = data.audit_events;
+  if (aud && aud.ok) {
+    html += `<h3>audit_events（本页拒绝 ${aud.denied_in_page} / ${aud.events.length}）</h3>`;
+    html += `<p><a class="btn secondary" href="/api/view/audit/export?format=csv&${params.toString()}&source=audit_events">导出本表 CSV</a> <a class="btn secondary" href="/api/view/audit/export?format=json&${params.toString()}&source=audit_events">导出本表 JSON</a></p>`;
+    html += `<table><thead><tr><th>时间</th><th>组织</th><th>动作</th><th>效果</th><th>原因</th><th>分类</th><th>actor / agent</th></tr></thead><tbody>`;
     for (const ev of aud.events) {
       const cls = ev.permission_denied ? "denied" : "";
-      html += `<tr class="${cls}"><td>${escapeHtml(ev.occurred_at)}</td><td>${escapeHtml(ev.org_id)}</td><td>${escapeHtml(ev.action)}</td><td>${escapeHtml(ev.decision_effect)}</td><td>${escapeHtml(ev.reason_code)}</td><td>${escapeHtml(ev.actor_id)} / ${escapeHtml(ev.agent_id)}</td></tr>`;
+      html += `<tr class="${cls}"><td>${escapeHtml(ev.occurred_at)}</td><td>${escapeHtml(ev.org_id)}</td><td>${escapeHtml(ev.action)}</td><td>${escapeHtml(ev.decision_effect)}</td><td>${escapeHtml(ev.reason_code)}</td><td>${escapeHtml(ev.category || "")}</td><td>${escapeHtml(ev.actor_id)} / ${escapeHtml(ev.agent_id)}</td></tr>`;
     }
     html += "</tbody></table>";
   }
-  el.querySelector("#audit-body").innerHTML = html;
+  el.querySelector("#audit-body").innerHTML = html || "<p>没有符合筛选条件的事件。</p>";
+}
+
+function renderEventTable(events) {
+  if (!events.length) return "<p>无记录。</p>";
+  let html = `<table><thead><tr><th>分类</th><th>方法 / 路径</th><th>状态</th><th>decision</th><th>trace_id</th><th>七键完整</th><th>主体</th></tr></thead><tbody>`;
+  for (const ev of events) {
+    const cls = ev.permission_denied ? "denied" : "";
+    const keys = ev.v21_keys || {};
+    const trace = ev.trace_id || keys.trace_id || ev.v21_trace_id || "";
+    html += `<tr class="${cls}"><td><span class="badge">${escapeHtml(ev.category || "")}</span></td><td>${escapeHtml(ev.method || "")} ${escapeHtml(ev.path || "")}</td><td>${escapeHtml(String(ev.http_status ?? ""))}</td><td>${escapeHtml(ev.decision || ev.reason_code || "")}</td><td><code>${escapeHtml(String(trace))}</code></td><td>${ev.seven_keys_complete}</td><td>${escapeHtml(ev.user_id || ev.tenant_id || ev.actor_id || "")}</td></tr>`;
+  }
+  html += "</tbody></table>";
+  return html;
 }
 
 function renderBackup(data) {
@@ -222,7 +342,7 @@ function renderBackup(data) {
         ${card("临时库已删除", escapeHtml(String(L.temporary_still_present === false)))}
         ${card("dump 是否入库", escapeHtml(String(L.dump_committed)))}
       </div>
-      <p class="note">原始 dump 保留在 gitignored 路径，控制台只展示哈希与台账，不传输 dump 字节。</p>`;
+      <p class="note">原始 dump 保留在 gitignored 路径，控制台只展示哈希与台账，不传输 dump 字节。本包引用 Wave-V22-C1 既有证据，不在官方 Staging 上重跑恢复。</p>`;
   return `
     <h2>冷备快照台账与双开关 0 字节熔断回退</h2>
     <p>采集时间 ${escapeHtml(data.captured_at)}</p>

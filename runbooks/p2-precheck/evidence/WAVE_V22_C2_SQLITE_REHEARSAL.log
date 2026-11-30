@@ -1,0 +1,8 @@
+[2026-11-30 11:39:07 CST] Pharma UAT Kit V2 SQLite rehearsal
+[2026-11-30 11:39:07 CST] official_staging_untouched=true
+[2026-11-30 11:39:07 CST] refused_targets=knowledgeos_v21_staging,127.0.0.1:55432
+[2026-11-30 11:39:07 CST] summary={"sqlite": "/Users/daniel/AI VP/knowledgeos-ops/staging/.local/pharma-uat/pharma_uat_v2_rehearsal.sqlite", "tenants": 2, "spaces": 4, "kbs": 4, "documents_total": 4, "documents_pipeline_a": 2, "documents_pipeline_b": 2, "security_events": 13, "synthetic_marker_present": 4}
+[2026-11-30 11:39:07 CST] documents_pipeline_a_expected=2 actual=2
+[2026-11-30 11:39:07 CST] documents_pipeline_b_expected=2 actual=2
+[2026-11-30 11:39:07 CST] synthetic_marker=【100% 合成样板 / SYNTHETIC DEMO ONLY — NOT A REAL TRIAL, FILING, OR CMC RECORD】
+[2026-11-30 11:39:07 CST] status=PASS

@@ -1,0 +1,58 @@
+# Dedicated Demo-Prod / standing pilot isolation stack (PLANNED).
+# Wave-V22-C2 lands this file for dry-run validation only.
+# Do not start this stack until a later written order names the target host
+# and sets DEMO_PROD_PILOT_LAUNCH_AUTHORIZED to that order id.
+name: knowledgeos-v22-demo-prod-pilot
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: knowledgeos-v22-demo-prod-pilot-postgres
+    restart: unless-stopped
+    env_file:
+      - path: .env.demo-prod-pilot
+        required: false
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-25432}:5432"
+    volumes:
+      - knowledgeos_v22_demo_prod_pilot_pgdata:/var/lib/postgresql/data
+    networks:
+      - knowledgeos_v22_demo_prod_pilot_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: knowledgeos-v22-demo-prod-pilot-qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QDRANT_HOST_PORT:-26333}:6333"
+    volumes:
+      - knowledgeos_v22_demo_prod_pilot_qdrant:/qdrant/storage
+    networks:
+      - knowledgeos_v22_demo_prod_pilot_net
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+networks:
+  knowledgeos_v22_demo_prod_pilot_net:
+    name: knowledgeos_v22_demo_prod_pilot_net
+    driver: bridge
+
+volumes:
+  knowledgeos_v22_demo_prod_pilot_pgdata:
+    name: knowledgeos_v22_demo_prod_pilot_pgdata
+  knowledgeos_v22_demo_prod_pilot_qdrant:
+    name: knowledgeos_v22_demo_prod_pilot_qdrant

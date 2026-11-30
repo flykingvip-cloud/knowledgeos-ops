@@ -39,13 +39,17 @@ h3 { margin: 20px 0 8px; font-size: 16px; }
 .ok { background: var(--ok-bg); color: var(--ok); }
 .degraded { background: var(--warn-bg); color: var(--warn); }
 .down { background: var(--danger-bg); color: var(--danger); }
+.cat-空间治理 { background: #e8eef8; color: #1e3a6e; }
+.cat-文档入库 { background: #efe8f6; color: #4a2370; }
+.cat-RAG检索, .cat-RAG { background: #e8f5f0; color: #0f5c4c; }
+.cat-收藏夹 { background: #f8f0e4; color: #6a3e12; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6px; vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
 tr.denied td { background: var(--danger-bg); color: var(--danger); }
 .note { background: #f8f4ea; border-left: 3px solid var(--accent); padding: 10px 12px; color: var(--ink); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
-input[type="search"], select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 220px; }
+input[type="search"], input[type="text"], select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 160px; }
 button.btn, a.btn { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; text-decoration: none; display: inline-block; }
 button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .error { background: var(--danger-bg); color: var(--danger); padding: 10px 12px; border-radius: 8px; }

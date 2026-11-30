@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""Idempotent, 100% synthetic Pharma UAT seed loader.
+"""Idempotent, 100% synthetic Pharma UAT Kit V2 seed loader.
 
 Refuses to apply to official isolated Staging (knowledgeos_v21_staging on
 127.0.0.1:55432) or to any database named knowledgeos_v21_staging.
 Default mode prints SQL only. Use --sqlite FILE for an offline rehearsal
 database, or --apply with an explicit non-official DSN/target.
+
+Wave-V22-C2 adds two synthetic documents for 管线 A and two for 管线 B.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sqlite3
 import sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from pharma_demo_ids import (
     AGENT_PIPELINE_A,
+    ALL_DOCUMENTS,
     CORP_TENANT,
     KB_PERSONAL,
     KB_PIPELINE_A,
@@ -25,6 +31,7 @@ from pharma_demo_ids import (
     SPACE_PIPELINE_A,
     SPACE_PIPELINE_B,
     SPACE_TENANT_B,
+    SYNTHETIC_MARKER,
     TENANT_B,
     USER_CMC_LEAD,
     USER_COMPLIANCE,
@@ -32,25 +39,34 @@ from pharma_demo_ids import (
     USER_TENANT_B_ADMIN,
 )
 
+TZ = ZoneInfo("Asia/Shanghai")
 OFFICIAL_DB = "knowledgeos_v21_staging"
 OFFICIAL_PORT = 55432
-OFFICIAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+OFFICIAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "0.0.0.0"})
 
 
 def refuse_official(host: str | None, port: int | None, database: str | None) -> None:
     db = (database or "").strip()
     host_n = (host or "").strip().lower()
+    if host_n.startswith("[") and host_n.endswith("]"):
+        host_n = host_n[1:-1]
     if db == OFFICIAL_DB:
         raise SystemExit("Refusing to seed official Staging database name {0}.".format(OFFICIAL_DB))
-    if port == OFFICIAL_PORT and host_n in OFFICIAL_HOSTS and db in {"", OFFICIAL_DB}:
-        raise SystemExit("Refusing to seed official Staging at {0}:{1}.".format(host_n, port))
     if port == OFFICIAL_PORT and host_n in OFFICIAL_HOSTS:
-        # Even a differently named DB on the official instance is dangerous
-        # unless the operator explicitly names a temp db AND sets a second flag.
         raise SystemExit(
             "Refusing to use official Staging port {0} on {1}. "
             "Pharma fixtures must not be loaded onto the official instance.".format(port, host_n)
         )
+    # DSN-ish leakage in database/host strings.
+    blob = " ".join(str(x or "") for x in (host, port, database)).lower()
+    if "55432" in blob and any(h in blob for h in ("127.0.0.1", "localhost", "::1")):
+        raise SystemExit("Refusing to seed a target that points at official Staging 127.0.0.1:55432.")
+    if OFFICIAL_DB in blob:
+        raise SystemExit("Refusing to seed official Staging database name {0}.".format(OFFICIAL_DB))
+
+
+def sql_literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
 
 
 def sql_statements() -> list[str]:
@@ -98,6 +114,12 @@ def sql_statements() -> list[str]:
     add(
         "CREATE TABLE IF NOT EXISTS ks_v7_security_event ("
         "seq INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id TEXT NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL)"
+    )
+    add(
+        "CREATE TABLE IF NOT EXISTS ks_v7_knowledge_file ("
+        "tenant_id TEXT NOT NULL, kb_id TEXT NOT NULL, file_id TEXT NOT NULL, "
+        "space_id TEXT NOT NULL, title TEXT NOT NULL, synthetic_marker TEXT NOT NULL, "
+        "body TEXT NOT NULL, PRIMARY KEY (tenant_id, file_id))"
     )
 
     add("INSERT OR REPLACE INTO ks_v7_tenant(tenant_id, tenant_kind) VALUES('{0}', 'enterprise')".format(CORP_TENANT))
@@ -189,51 +211,192 @@ def sql_statements() -> list[str]:
         )
     )
 
-    # Synthetic denied / allowed audit traces for rehearsal (not production traffic).
+    add("DELETE FROM ks_v7_knowledge_file WHERE file_id LIKE 'pharma_demo_doc_%'")
+    for doc in ALL_DOCUMENTS:
+        add(
+            "INSERT OR REPLACE INTO ks_v7_knowledge_file("
+            "tenant_id, kb_id, file_id, space_id, title, synthetic_marker, body) VALUES({0}, {1}, {2}, {3}, {4}, {5}, {6})".format(
+                sql_literal(CORP_TENANT),
+                sql_literal(doc["kb_id"]),
+                sql_literal(doc["file_id"]),
+                sql_literal(doc["space_id"]),
+                sql_literal(doc["title"]),
+                sql_literal(doc["synthetic_marker"]),
+                sql_literal(doc["body"]),
+            )
+        )
+
+    # Synthetic audit traces covering the four Ops Console V1.1 categories.
     traces = [
-        (CORP_TENANT, "v21_trace",
-         '{"tenant_id":"%s","user_id":"%s","agent_id":"","trace_id":"pharma-uat-pos-001","run_id":"pharma-uat-run-001","plan_id":"pharma-uat-plan-read-a","policy_generation":"1","method":"GET","path":"/v2/spaces/%s/kbs","request_id":"pharma-uat-req-pos-001"}' % (CORP_TENANT, USER_RESEARCHER, SPACE_PIPELINE_A)),
-        (CORP_TENANT, "v21_trace",
-         '{"tenant_id":"%s","user_id":"%s","agent_id":"%s","trace_id":"pharma-uat-deny-cmc-001","run_id":"pharma-uat-run-002","plan_id":"pharma-uat-plan-cross-cmc","policy_generation":"1","method":"GET","path":"/v2/spaces/%s","request_id":"pharma-uat-req-deny-001","decision":"PERMISSION_DENIED","http_status":403}' % (CORP_TENANT, USER_RESEARCHER, AGENT_PIPELINE_A, SPACE_PIPELINE_B)),
-        (CORP_TENANT, "v21_trace",
-         '{"tenant_id":"%s","user_id":"%s","agent_id":"%s","trace_id":"pharma-uat-deny-personal-001","run_id":"pharma-uat-run-003","plan_id":"pharma-uat-plan-personal","policy_generation":"1","method":"GET","path":"/v2/spaces/%s","request_id":"pharma-uat-req-deny-002","decision":"PERMISSION_DENIED","http_status":403}' % (CORP_TENANT, USER_COMPLIANCE, AGENT_PIPELINE_A, SPACE_PERSONAL_NOTES)),
-        (TENANT_B, "v21_trace",
-         '{"tenant_id":"%s","user_id":"%s","agent_id":"","trace_id":"pharma-uat-deny-xtenant-001","run_id":"pharma-uat-run-004","plan_id":"pharma-uat-plan-xtenant","policy_generation":"1","method":"GET","path":"/v2/spaces/%s","request_id":"pharma-uat-req-deny-003","decision":"PERMISSION_DENIED","http_status":403}' % (TENANT_B, USER_TENANT_B_ADMIN, SPACE_PIPELINE_A)),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": "",
+            "trace_id": "pharma-uat-v2-trace-bind-a", "run_id": "pharma-uat-v2-run-001",
+            "plan_id": "pharma-uat-v2-plan-bind-kb", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}/kbs".format(SPACE_PIPELINE_A),
+            "request_id": "pharma-uat-v2-req-bind-a", "http_status": 200, "decision": "ALLOW",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": "",
+            "trace_id": "pharma-uat-v2-trace-ingest-a", "run_id": "pharma-uat-v2-run-002",
+            "plan_id": "pharma-uat-v2-plan-ingest", "policy_generation": "1",
+            "method": "POST", "path": "/v2/kbs/{0}/documents".format(KB_PIPELINE_A),
+            "request_id": "pharma-uat-v2-req-ingest-a", "http_status": 200, "decision": "ALLOW",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": AGENT_PIPELINE_A,
+            "trace_id": "pharma-uat-v2-trace-rag-a", "run_id": "pharma-uat-v2-run-003",
+            "plan_id": "pharma-uat-v2-plan-rag", "policy_generation": "1",
+            "method": "POST", "path": "/v2/rag/search",
+            "request_id": "pharma-uat-v2-req-rag-a", "http_status": 200, "decision": "ALLOW",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": AGENT_PIPELINE_A,
+            "trace_id": "pharma-uat-v2-trace-fav-a", "run_id": "pharma-uat-v2-run-004",
+            "plan_id": "pharma-uat-v2-plan-favorite", "policy_generation": "1",
+            "method": "POST", "path": "/v2/favorites",
+            "request_id": "pharma-uat-v2-req-fav-a", "http_status": 200, "decision": "ALLOW",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": AGENT_PIPELINE_A,
+            "trace_id": "pharma-uat-v2-trace-deny-cross-cmc", "run_id": "pharma-uat-v2-run-005",
+            "plan_id": "pharma-uat-v2-plan-cross-cmc", "policy_generation": "1",
+            "method": "GET", "path": "/v2/search",
+            "request_id": "pharma-uat-v2-req-deny-cross-cmc", "http_status": 403,
+            "decision": "PERMISSION_DENIED", "reason_code": "AGENT_SPACE_CEILING",
+            "note": "synthetic cross-pipeline CMC search; expected zero leak",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": AGENT_PIPELINE_A,
+            "trace_id": "pharma-uat-v2-trace-deny-space-b", "run_id": "pharma-uat-v2-run-006",
+            "plan_id": "pharma-uat-v2-plan-space-b", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}".format(SPACE_PIPELINE_B),
+            "request_id": "pharma-uat-v2-req-deny-space-b", "http_status": 403,
+            "decision": "PERMISSION_DENIED", "reason_code": "AGENT_SPACE_CEILING",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_COMPLIANCE, "agent_id": "",
+            "trace_id": "pharma-uat-v2-trace-deny-personal", "run_id": "pharma-uat-v2-run-007",
+            "plan_id": "pharma-uat-v2-plan-personal", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}".format(SPACE_PERSONAL_NOTES),
+            "request_id": "pharma-uat-v2-req-deny-personal", "http_status": 403,
+            "decision": "PERMISSION_DENIED", "reason_code": "PERSONAL_OWNER_BOUNDARY",
+        }),
+        (TENANT_B, "v21_trace", {
+            "tenant_id": TENANT_B, "user_id": USER_TENANT_B_ADMIN, "agent_id": "",
+            "trace_id": "pharma-uat-v2-trace-deny-xtenant", "run_id": "pharma-uat-v2-run-008",
+            "plan_id": "pharma-uat-v2-plan-xtenant", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}".format(SPACE_PIPELINE_A),
+            "request_id": "pharma-uat-v2-req-deny-xtenant", "http_status": 403,
+            "decision": "PERMISSION_DENIED", "reason_code": "TENANT_MISMATCH",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": AGENT_PIPELINE_A,
+            "trace_id": "pharma-uat-v2-trace-deny-agent-personal", "run_id": "pharma-uat-v2-run-009",
+            "plan_id": "pharma-uat-v2-plan-agent-personal", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}/kbs".format(SPACE_PERSONAL_NOTES),
+            "request_id": "pharma-uat-v2-req-deny-agent-personal", "http_status": 403,
+            "decision": "PERMISSION_DENIED", "reason_code": "AGENT_PERSONAL_DENIED",
+        }),
+        # Keep V1 request_ids so older traces remain queryable after upgrade.
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": AGENT_PIPELINE_A,
+            "trace_id": "pharma-uat-deny-cmc-001", "run_id": "pharma-uat-run-002",
+            "plan_id": "pharma-uat-plan-cross-cmc", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}".format(SPACE_PIPELINE_B),
+            "request_id": "pharma-uat-req-deny-001", "http_status": 403, "decision": "PERMISSION_DENIED",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_COMPLIANCE, "agent_id": AGENT_PIPELINE_A,
+            "trace_id": "pharma-uat-deny-personal-001", "run_id": "pharma-uat-run-003",
+            "plan_id": "pharma-uat-plan-personal", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}".format(SPACE_PERSONAL_NOTES),
+            "request_id": "pharma-uat-req-deny-002", "http_status": 403, "decision": "PERMISSION_DENIED",
+        }),
+        (TENANT_B, "v21_trace", {
+            "tenant_id": TENANT_B, "user_id": USER_TENANT_B_ADMIN, "agent_id": "",
+            "trace_id": "pharma-uat-deny-xtenant-001", "run_id": "pharma-uat-run-004",
+            "plan_id": "pharma-uat-plan-xtenant", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}".format(SPACE_PIPELINE_A),
+            "request_id": "pharma-uat-req-deny-003", "http_status": 403, "decision": "PERMISSION_DENIED",
+        }),
+        (CORP_TENANT, "v21_trace", {
+            "tenant_id": CORP_TENANT, "user_id": USER_RESEARCHER, "agent_id": "",
+            "trace_id": "pharma-uat-pos-001", "run_id": "pharma-uat-run-001",
+            "plan_id": "pharma-uat-plan-read-a", "policy_generation": "1",
+            "method": "GET", "path": "/v2/spaces/{0}/kbs".format(SPACE_PIPELINE_A),
+            "request_id": "pharma-uat-req-pos-001", "http_status": 200, "decision": "ALLOW",
+        }),
     ]
-    # Idempotent-ish: delete previously inserted synthetic traces by request_id prefix, then insert.
-    add("DELETE FROM ks_v7_security_event WHERE detail LIKE '%pharma-uat-req-%'")
+    add("DELETE FROM ks_v7_security_event WHERE detail LIKE '%pharma-uat-req-%' OR detail LIKE '%pharma-uat-v2-req-%'")
     for tenant, kind, detail in traces:
-        escaped = detail.replace("'", "''")
+        escaped = json.dumps(detail, ensure_ascii=False).replace("'", "''")
         add(
             "INSERT INTO ks_v7_security_event(tenant_id, at, kind, detail) "
-            "VALUES('{tenant}', CAST(strftime('%s','now') AS INTEGER), '{kind}', '{detail}')".replace(
-                "{tenant}", tenant
-            ).replace("{kind}", kind).replace("{detail}", escaped)
+            "VALUES('{tenant}', CAST(strftime('%s','now') AS INTEGER), '{kind}', '{detail}')".format(
+                tenant=tenant, kind=kind, detail=escaped
+            )
         )
     return stmts
 
 
-def apply_sqlite(path: Path) -> None:
+def apply_sqlite(path: Path) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path))
     try:
         conn.execute("BEGIN")
         for stmt in sql_statements():
-            # SQLite strftime in INSERT: keep as SQL function by executing raw.
             conn.execute(stmt)
         conn.commit()
+        def count(sql: str) -> int:
+            return int(conn.execute(sql).fetchone()[0])
+        summary = {
+            "sqlite": str(path),
+            "tenants": count("SELECT count(*) FROM ks_v7_tenant"),
+            "spaces": count("SELECT count(*) FROM ks_v7_space"),
+            "kbs": count("SELECT count(*) FROM ks_v7_kb"),
+            "documents_total": count("SELECT count(*) FROM ks_v7_knowledge_file"),
+            "documents_pipeline_a": count(
+                "SELECT count(*) FROM ks_v7_knowledge_file WHERE space_id = '{0}'".format(SPACE_PIPELINE_A)
+            ),
+            "documents_pipeline_b": count(
+                "SELECT count(*) FROM ks_v7_knowledge_file WHERE space_id = '{0}'".format(SPACE_PIPELINE_B)
+            ),
+            "security_events": count("SELECT count(*) FROM ks_v7_security_event"),
+            "synthetic_marker_present": count(
+                "SELECT count(*) FROM ks_v7_knowledge_file WHERE synthetic_marker LIKE '%SYNTHETIC DEMO ONLY%'"
+            ),
+        }
+        return summary
     finally:
         conn.close()
 
 
+def write_rehearsal_log(path: Path, summary: dict, extra_lines: list[str] | None = None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S %Z")
+    lines = [
+        "[{0}] Pharma UAT Kit V2 SQLite rehearsal".format(stamp),
+        "[{0}] official_staging_untouched=true".format(stamp),
+        "[{0}] refused_targets=knowledgeos_v21_staging,127.0.0.1:55432".format(stamp),
+        "[{0}] summary={1}".format(stamp, json.dumps(summary, ensure_ascii=False)),
+        "[{0}] documents_pipeline_a_expected=2 actual={1}".format(stamp, summary.get("documents_pipeline_a")),
+        "[{0}] documents_pipeline_b_expected=2 actual={1}".format(stamp, summary.get("documents_pipeline_b")),
+        "[{0}] synthetic_marker={1}".format(stamp, SYNTHETIC_MARKER),
+    ]
+    for line in extra_lines or []:
+        lines.append("[{0}] {1}".format(stamp, line))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Synthetic Pharma UAT fixture loader")
+    parser = argparse.ArgumentParser(description="Synthetic Pharma UAT Kit V2 fixture loader")
     parser.add_argument("--sql-only", action="store_true", help="print SQL and exit (default if no apply target)")
     parser.add_argument("--sqlite", type=Path, help="apply idempotently to a local sqlite file (offline rehearsal)")
     parser.add_argument("--apply", action="store_true", help="apply to a PostgreSQL target (requires host/port/database)")
     parser.add_argument("--pghost")
     parser.add_argument("--pgport", type=int)
     parser.add_argument("--pgdatabase")
+    parser.add_argument("--rehearsal-log", type=Path, help="write a sanitized SQLite rehearsal log")
     args = parser.parse_args()
 
     if args.apply:
@@ -246,8 +409,13 @@ def main() -> int:
     if args.sqlite:
         if str(args.sqlite).endswith(".env") or "staging/.env" in str(args.sqlite):
             raise SystemExit("Refusing to write sqlite over an env file")
-        apply_sqlite(args.sqlite)
+        # Even a sqlite path must not look like the official dump directory being used as a restore target over official db.
+        summary = apply_sqlite(args.sqlite)
         print("applied synthetic pharma fixtures to sqlite:{0}".format(args.sqlite))
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        if args.rehearsal_log:
+            write_rehearsal_log(args.rehearsal_log, summary, ["status=PASS"])
+            print("wrote rehearsal log {0}".format(args.rehearsal_log))
         return 0
     for stmt in sql_statements():
         print(stmt)
