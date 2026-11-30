@@ -16,18 +16,20 @@ requests, merge, or edit SQL/source in the two product repositories. If a
 product defect is found during a drill, freeze the scene and report it to
 governance so Team A or Team B can repair it under a controlled wave.
 
-## P1 immutable freeze pins
+## Immutable freeze pins
 
-Pins are in `pinned-releases/v2.1-freeze.json`. Consume product artifacts at
-detached SHAs only; never float with `main`.
+Pins are in `pinned-releases/v2.1-freeze.json` (source of truth). Consume
+product artifacts at detached SHAs only; never float with `main`. Current
+active anchors (P1-R4 / 总览-01S accepted, unchanged by Wave-V22-C1):
 
-- knowledge-sdk: `2028de561b461f8164714121e060067b374207a8`
+- knowledge-sdk: `28cd6473ec241c14a4d0993116164555b60b4ced`
   - `src/knowledge_sdk/storage/postgres_schema.sql` SHA-256
     `30a218734fe49bc4b7625b215603f8d85a63da4742bdddfecfe0fa869d338a6e`
-- openbot-vp: `c3ad32fba805b38e875c4d0357e9badf0312194c`
+- openbot-vp: `dace9fd9e45dd74360ec2fe5889bcc13e2b2fc0b`
 
-`openbot-vp` origin/main tip `2c2ea16ecc282741a1ba3632b8ea7e595afe925e` is an
-observation only. It is **not** the P1 pin.
+Historical anchors retained in the freeze file: `2028de56` / `e84809a` /
+`3c72ce0` / `c3ad32fb`. Do not treat a later floating `origin/main` tip as
+the pin.
 
 Schema note (from the pinned knowledge-sdk tree, not from floating main):
 
@@ -80,6 +82,19 @@ Do not commit `staging/.env.staging`, dumps, keys, or vendor tarballs.
 See `runbooks/P1-STAGING-SCHEMA-V7-MIGRATION-DRILL.md`. The runner is
 `staging/scripts/p1_migration_drill.py`. It must be pointed at this Staging
 instance only.
+
+## Wave-V22-C1 deliverables (Pharma UAT Stage 1)
+
+Authorized by `AUTH-V22-PHARMA-UAT-STAGE1-LAUNCH` / 总览-01T. These trees do
+not authorize production migration or a new Demo-Prod host.
+
+- `runbooks/p2-precheck/` — standing-environment checklists and the isolated
+  Staging cold-backup / offline-restore drill evidence.
+- `ops-console/` — KnowledgeOS Ops Console V1 (loopback only). Start with
+  `ops-console/start.sh` and open `http://127.0.0.1:18721/`.
+- `pharma-uat/` — 100% synthetic Pharma UAT Kit V1 and the 15-minute
+  on-site acceptance script. Seed scripts refuse official Staging.
+- `V22_C1_TEAM_C_PHARMA_UAT_STAGE1_DELIVERY_REPORT.md` — package receipt.
 
 ## Evidence
 

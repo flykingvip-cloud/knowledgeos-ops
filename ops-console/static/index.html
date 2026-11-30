@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KnowledgeOS Ops 控制台 V1</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">Private knowledgeos-ops · Wave-V22-C1 · 仅限 127.0.0.1</p>
+      <h1>KnowledgeOS Ops 控制台 <span>V1</span></h1>
+      <p class="sub">面向医药企业 IT / 合规官的验收原型。零硬编码密钥。只读探活与审计检索。</p>
+    </div>
+    <div id="clock" class="clock"></div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-view="health">视图 1 · 健康探针与发版三元组</button>
+    <button type="button" class="tab" data-view="permissions">视图 2 · 权限天花板与个人空间隔离</button>
+    <button type="button" class="tab" data-view="audit">视图 3 · 七键合规审计</button>
+    <button type="button" class="tab" data-view="backup">视图 4 · 冷备台账与熔断回退</button>
+  </nav>
+  <main>
+    <section id="view-health" class="panel active"></section>
+    <section id="view-permissions" class="panel" hidden></section>
+    <section id="view-audit" class="panel" hidden></section>
+    <section id="view-backup" class="panel" hidden></section>
+  </main>
+  <footer>
+    <p>红线保持：product_repos_write_authorized=false · schema_v7_prod_migration_authorized=false · prod_data_export_by_agents=FORBIDDEN。本控制台不改开关、不写库、不重挂 18210。</p>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

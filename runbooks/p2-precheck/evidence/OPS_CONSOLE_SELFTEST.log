@@ -1,0 +1,40 @@
+[2026-11-30 10:50:39 CST] KnowledgeOS Ops Console V1 self-test starting
+[2026-11-30 10:50:39 CST] repo=/Users/daniel/AI VP/knowledgeos-ops
+[2026-11-30 10:50:39 CST] PASS  zero_hardcoded_secrets_in_console_source  hits=
+[2026-11-30 10:50:39 CST] PASS  freeze_sha256_unchanged  f168c0d2c95f2655912b75833076954a94ccc5890f969a1254cb4a7fb225f404
+[2026-11-30 10:50:39 CST] PASS  freeze_sdk_pin  28cd6473ec241c14a4d0993116164555b60b4ced
+[2026-11-30 10:50:39 CST] PASS  freeze_openbot_pin  dace9fd9e45dd74360ec2fe5889bcc13e2b2fc0b
+[2026-11-30 10:50:39 CST] PASS  console_loopback_health  http://127.0.0.1:18729
+[2026-11-30 10:50:39 CST] PASS  ui_index_ok  http=200
+[2026-11-30 10:50:39 CST] PASS  view1_freeze_triple_present
+[2026-11-30 10:50:39 CST] PASS  view1_freeze_sha_matches
+[2026-11-30 10:50:39 CST] PASS  view1_credentials_values_not_leaked  keys_present=COMPOSE_PROJECT_NAME,POSTGRES_DB,POSTGRES_HOST_PORT,POSTGRES_PASSWORD,POSTGRES_USER,QDRANT_HOST_PORT,STAGING_APP_PASSWORD,STAGING_APP_USER
+[2026-11-30 10:50:39 CST] view1_degraded=knowledge-sdk-18210 postgres_healthy=True
+[2026-11-30 10:50:39 CST] PASS  view1_core_data_plane_healthy
+[2026-11-30 10:50:39 CST] view1_18210_health_http=0 ok=False
+[2026-11-30 10:50:39 CST] PASS  view2_official_t08_is_eight_actions
+[2026-11-30 10:50:39 CST] PASS  view2_matrix_present
+[2026-11-30 10:50:39 CST] PASS  view2_actions_count_8
+[2026-11-30 10:50:39 CST] PASS  view2_live_inventory_ok  counts={"tenants": 22, "principals": 120, "spaces": 87, "space_members": 146, "kbs": 106, "grants": 737, "denies": 1, "agents": 20}
+[2026-11-30 10:50:40 CST] PASS  view3_seven_keys
+[2026-11-30 10:50:40 CST] view3_audit_api_http=0
+[2026-11-30 10:50:40 CST] PASS  view3_security_source_ok
+[2026-11-30 10:50:40 CST] view3_security_events=20 denied_in_page=0 audit_events_ok=True audit_denied=6
+[2026-11-30 10:50:40 CST] PASS  view3_denied_flag_logic  denied_rows_in_page=6
+[2026-11-30 10:50:40 CST] PASS  view3_csv_export  text/csv; charset=utf-8
+[2026-11-30 10:50:40 CST] PASS  view3_json_export
+[2026-11-30 10:50:40 CST] PASS  view4_ledger_present
+[2026-11-30 10:50:40 CST] PASS  view4_backup_sha_matches_drill  b7f3aed4dd0453ca4009e7a810b85afe1bdba152401fac60004b943051c6dccb
+[2026-11-30 10:50:40 CST] PASS  view4_rto_present  0.29119
+[2026-11-30 10:50:40 CST] PASS  view4_four_states
+[2026-11-30 10:50:40 CST] PASS  view4_fail_closed
+[2026-11-30 10:50:40 CST] self-test finished failures=0
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:39 CST] "GET /api/health HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:39 CST] "GET / HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:39 CST] "GET /api/view/health HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:39 CST] "GET /api/view/permissions HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:40 CST] "GET /api/view/audit?limit=20 HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:40 CST] "GET /api/view/audit/export?format=csv&source=security&limit=5 HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:40 CST] "GET /api/view/audit/export?format=json&source=audit_events&denied_only=1&limit=5 HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] server: [2026-11-30 10:50:40 CST] "GET /api/view/backup HTTP/1.1" 200 -
+[2026-11-30 10:50:40 CST] wrote /Users/daniel/AI VP/knowledgeos-ops/runbooks/p2-precheck/evidence/OPS_CONSOLE_SELFTEST.log

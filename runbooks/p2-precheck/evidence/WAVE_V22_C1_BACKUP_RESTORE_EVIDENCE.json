@@ -1,0 +1,2810 @@
+{
+  "package": "Wave-V22-C1",
+  "authorization": "AUTH-V22-PHARMA-UAT-STAGE1-LAUNCH",
+  "governance_order": "总览-01T",
+  "timezone": "Asia/Shanghai",
+  "red_lines": {
+    "product_repos_write_authorized": false,
+    "schema_v7_prod_migration_authorized": false,
+    "prod_data_export_by_agents": "FORBIDDEN",
+    "official_staging_not_torn_down": true,
+    "official_db_not_overwritten": true,
+    "pharma_seed_not_applied_to_official_staging": true
+  },
+  "official": {
+    "container": "knowledgeos-v21-staging-postgres",
+    "qdrant_container": "knowledgeos-v21-staging-qdrant",
+    "database": "knowledgeos_v21_staging",
+    "host_port": 55432,
+    "qdrant_url": "http://127.0.0.1:16333"
+  },
+  "temporary_restore_target": {
+    "database": "knowledgeos_v22_c1_restore_tmp",
+    "same_instance": true,
+    "host_port": 55432,
+    "note": "Independent database on the official instance. Never a restore over knowledgeos_v21_staging.",
+    "created_at": "2026-11-30 10:43:02 CST",
+    "identity_after_create": {
+      "datname": "knowledgeos_v22_c1_restore_tmp",
+      "exists": true,
+      "oid": 18305,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    },
+    "dropped_at": "2026-11-30 10:43:12 CST",
+    "still_present": false
+  },
+  "health_before": {
+    "captured_at": "2026-11-30 10:42:52 CST",
+    "postgres_container": {
+      "name": "knowledgeos-v21-staging-postgres",
+      "id": "75e702c1da899c02136bc5979d85f69b52066095a9f4f6fb473eed0d37e5a07a",
+      "image": "pgvector/pgvector:pg17",
+      "status": "running",
+      "running": true,
+      "health": "healthy",
+      "started_at": "2026-11-29T05:52:21.508367296Z",
+      "pid": 14754
+    },
+    "qdrant_container": {
+      "name": "knowledgeos-v21-staging-qdrant",
+      "id": "949e37fcdf47c91231a009580af20f392dee2a99aca4a14e7103edee05c05d70",
+      "image": "qdrant/qdrant:v1.20.2",
+      "status": "running",
+      "running": true,
+      "health": "healthy",
+      "started_at": "2026-11-29T05:52:21.508837713Z",
+      "pid": 14763
+    },
+    "pg_isready_exit": 0,
+    "pg_isready_ok": true,
+    "pg_isready_stdout": "127.0.0.1:5432 - accepting connections",
+    "qdrant_readyz": {
+      "url": "http://127.0.0.1:16333/readyz",
+      "http_code": 200,
+      "curl_exit": 0,
+      "body_preview": "all shards are ready",
+      "ok": true
+    },
+    "sdk_v1_health": {
+      "url": "http://127.0.0.1:18210/v1/health",
+      "http_code": 0,
+      "curl_exit": 7,
+      "body_preview": "",
+      "ok": false
+    },
+    "sdk_v1_ready": {
+      "url": "http://127.0.0.1:18210/v1/ready",
+      "http_code": 0,
+      "curl_exit": 7,
+      "body_preview": "",
+      "ok": false
+    },
+    "loopback_listeners": [
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:18799"
+      },
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:55432"
+      },
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:16333"
+      }
+    ],
+    "official_db": {
+      "datname": "knowledgeos_v21_staging",
+      "exists": true,
+      "oid": 16384,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "official_fingerprint_before": {
+    "database": "knowledgeos_v21_staging",
+    "captured_at": "2026-11-30 10:42:57 CST",
+    "table_count": 51,
+    "tables": [
+      "agent_profiles",
+      "audit_events",
+      "chunks",
+      "connector_sync_state",
+      "consumer_bindings",
+      "context_snapshots",
+      "document_acls",
+      "document_versions",
+      "documents",
+      "evidence_anchors",
+      "evidence_issues",
+      "evidence_packs",
+      "idempotency_records",
+      "identity_principals",
+      "impact_alerts",
+      "ingestion_jobs",
+      "kb_members",
+      "knowledge_bases",
+      "ks_v7_agent_profile",
+      "ks_v7_asset",
+      "ks_v7_deny",
+      "ks_v7_external",
+      "ks_v7_favorite",
+      "ks_v7_grant",
+      "ks_v7_handover",
+      "ks_v7_handover_approval",
+      "ks_v7_kb",
+      "ks_v7_meta",
+      "ks_v7_org_team",
+      "ks_v7_outbox",
+      "ks_v7_principal",
+      "ks_v7_security_event",
+      "ks_v7_share",
+      "ks_v7_space",
+      "ks_v7_space_member",
+      "ks_v7_tenant",
+      "ks_v7_tombstone",
+      "outbox_events",
+      "pending_indexes",
+      "policy_rules",
+      "replay_nonces",
+      "resource_directory",
+      "review_decisions",
+      "schema_migrations",
+      "scim_group_members",
+      "scim_groups",
+      "task_contexts",
+      "task_revocations",
+      "usage_events",
+      "webhook_deliveries",
+      "webhook_subscriptions"
+    ],
+    "fingerprints": [
+      {
+        "table": "agent_profiles",
+        "count": 1,
+        "row_md5": "ef4523d596f9d8b4ab0b36c9eb497184"
+      },
+      {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      {
+        "table": "chunks",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "connector_sync_state",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "consumer_bindings",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "context_snapshots",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_acls",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      {
+        "table": "evidence_anchors",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_issues",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_packs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "idempotency_records",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      {
+        "table": "impact_alerts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "ingestion_jobs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "outbox_events",
+        "count": 1,
+        "row_md5": "0c1c316c1b37cf27a282baf3504f9c69"
+      },
+      {
+        "table": "pending_indexes",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "policy_rules",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      },
+      {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      {
+        "table": "review_decisions",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      {
+        "table": "scim_group_members",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "scim_groups",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_contexts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_revocations",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "usage_events",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_deliveries",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_subscriptions",
+        "count": 0,
+        "row_md5": "empty"
+      }
+    ],
+    "key_tables": {
+      "schema_migrations": {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      "ks_v7_meta": {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      "ks_v7_agent_profile": {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      "ks_v7_asset": {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      "ks_v7_deny": {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      "ks_v7_external": {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      "ks_v7_favorite": {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      "ks_v7_grant": {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      "ks_v7_handover": {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      "ks_v7_handover_approval": {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      "ks_v7_kb": {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      "ks_v7_org_team": {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      "ks_v7_outbox": {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      "ks_v7_principal": {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      "ks_v7_security_event": {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      "ks_v7_share": {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      "ks_v7_space": {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      "ks_v7_space_member": {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      "ks_v7_tenant": {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      "ks_v7_tombstone": {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      "knowledge_bases": {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      "kb_members": {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      "identity_principals": {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      "documents": {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      "document_versions": {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      "resource_directory": {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      "audit_events": {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      "replay_nonces": {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      }
+    },
+    "schema_migrations": [
+      {
+        "version": 5,
+        "name": "schema-v5",
+        "applied_at": "2026-11-29 05:53:01.858004+00"
+      },
+      {
+        "version": 6,
+        "name": "schema-v6-nonproduction",
+        "applied_at": "2026-11-29 05:53:02.007413+00"
+      },
+      {
+        "version": 7,
+        "name": "schema-v7-core-isolation-branch",
+        "applied_at": "2026-11-29 05:53:02.836712+00"
+      }
+    ],
+    "ks_v7_meta": [
+      {
+        "tenant_id": "schema",
+        "key": "formal_t01_t27_accepted",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_v7_prod_migration_authorized",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_version",
+        "value": "7"
+      }
+    ],
+    "catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "identity": {
+      "datname": "knowledgeos_v21_staging",
+      "exists": true,
+      "oid": 16384,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "backup": {
+    "started_at": "2026-11-30 10:42:57 CST",
+    "finished_at": "2026-11-30 10:42:57 CST",
+    "duration_seconds": 0.143296,
+    "format": "custom (pg_dump -Fc)",
+    "host_path": "/Users/daniel/AI VP/knowledgeos-ops/staging/.local/dumps/wave-v22-c1-knowledgeos_v21_staging-20261130T104257+0800.dump",
+    "container_path": "/dumps/wave-v22-c1-knowledgeos_v21_staging-20261130T104257+0800.dump",
+    "bytes": 165538,
+    "sha256": "b7f3aed4dd0453ca4009e7a810b85afe1bdba152401fac60004b943051c6dccb",
+    "gitignored": true,
+    "committed": false,
+    "source_database": "knowledgeos_v21_staging"
+  },
+  "official_fingerprint_after_dump": {
+    "database": "knowledgeos_v21_staging",
+    "captured_at": "2026-11-30 10:43:01 CST",
+    "table_count": 51,
+    "tables": [
+      "agent_profiles",
+      "audit_events",
+      "chunks",
+      "connector_sync_state",
+      "consumer_bindings",
+      "context_snapshots",
+      "document_acls",
+      "document_versions",
+      "documents",
+      "evidence_anchors",
+      "evidence_issues",
+      "evidence_packs",
+      "idempotency_records",
+      "identity_principals",
+      "impact_alerts",
+      "ingestion_jobs",
+      "kb_members",
+      "knowledge_bases",
+      "ks_v7_agent_profile",
+      "ks_v7_asset",
+      "ks_v7_deny",
+      "ks_v7_external",
+      "ks_v7_favorite",
+      "ks_v7_grant",
+      "ks_v7_handover",
+      "ks_v7_handover_approval",
+      "ks_v7_kb",
+      "ks_v7_meta",
+      "ks_v7_org_team",
+      "ks_v7_outbox",
+      "ks_v7_principal",
+      "ks_v7_security_event",
+      "ks_v7_share",
+      "ks_v7_space",
+      "ks_v7_space_member",
+      "ks_v7_tenant",
+      "ks_v7_tombstone",
+      "outbox_events",
+      "pending_indexes",
+      "policy_rules",
+      "replay_nonces",
+      "resource_directory",
+      "review_decisions",
+      "schema_migrations",
+      "scim_group_members",
+      "scim_groups",
+      "task_contexts",
+      "task_revocations",
+      "usage_events",
+      "webhook_deliveries",
+      "webhook_subscriptions"
+    ],
+    "fingerprints": [
+      {
+        "table": "agent_profiles",
+        "count": 1,
+        "row_md5": "ef4523d596f9d8b4ab0b36c9eb497184"
+      },
+      {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      {
+        "table": "chunks",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "connector_sync_state",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "consumer_bindings",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "context_snapshots",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_acls",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      {
+        "table": "evidence_anchors",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_issues",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_packs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "idempotency_records",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      {
+        "table": "impact_alerts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "ingestion_jobs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "outbox_events",
+        "count": 1,
+        "row_md5": "0c1c316c1b37cf27a282baf3504f9c69"
+      },
+      {
+        "table": "pending_indexes",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "policy_rules",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      },
+      {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      {
+        "table": "review_decisions",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      {
+        "table": "scim_group_members",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "scim_groups",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_contexts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_revocations",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "usage_events",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_deliveries",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_subscriptions",
+        "count": 0,
+        "row_md5": "empty"
+      }
+    ],
+    "key_tables": {
+      "schema_migrations": {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      "ks_v7_meta": {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      "ks_v7_agent_profile": {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      "ks_v7_asset": {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      "ks_v7_deny": {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      "ks_v7_external": {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      "ks_v7_favorite": {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      "ks_v7_grant": {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      "ks_v7_handover": {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      "ks_v7_handover_approval": {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      "ks_v7_kb": {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      "ks_v7_org_team": {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      "ks_v7_outbox": {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      "ks_v7_principal": {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      "ks_v7_security_event": {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      "ks_v7_share": {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      "ks_v7_space": {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      "ks_v7_space_member": {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      "ks_v7_tenant": {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      "ks_v7_tombstone": {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      "knowledge_bases": {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      "kb_members": {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      "identity_principals": {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      "documents": {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      "document_versions": {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      "resource_directory": {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      "audit_events": {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      "replay_nonces": {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      }
+    },
+    "schema_migrations": [
+      {
+        "version": 5,
+        "name": "schema-v5",
+        "applied_at": "2026-11-29 05:53:01.858004+00"
+      },
+      {
+        "version": 6,
+        "name": "schema-v6-nonproduction",
+        "applied_at": "2026-11-29 05:53:02.007413+00"
+      },
+      {
+        "version": 7,
+        "name": "schema-v7-core-isolation-branch",
+        "applied_at": "2026-11-29 05:53:02.836712+00"
+      }
+    ],
+    "ks_v7_meta": [
+      {
+        "tenant_id": "schema",
+        "key": "formal_t01_t27_accepted",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_v7_prod_migration_authorized",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_version",
+        "value": "7"
+      }
+    ],
+    "catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "identity": {
+      "datname": "knowledgeos_v21_staging",
+      "exists": true,
+      "oid": 16384,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "restore": {
+    "started_at": "2026-11-30 10:43:02 CST",
+    "finished_at": "2026-11-30 10:43:02 CST",
+    "rto_seconds": 0.29119,
+    "rto_definition": "Wall-clock duration of pg_restore into the independent temporary database only.",
+    "target_database": "knowledgeos_v22_c1_restore_tmp",
+    "pg_restore_flags": [
+      "--no-owner",
+      "--no-acl",
+      "--exit-on-error"
+    ],
+    "exit_code": 0
+  },
+  "restored_fingerprint": {
+    "database": "knowledgeos_v22_c1_restore_tmp",
+    "captured_at": "2026-11-30 10:43:07 CST",
+    "table_count": 51,
+    "tables": [
+      "agent_profiles",
+      "audit_events",
+      "chunks",
+      "connector_sync_state",
+      "consumer_bindings",
+      "context_snapshots",
+      "document_acls",
+      "document_versions",
+      "documents",
+      "evidence_anchors",
+      "evidence_issues",
+      "evidence_packs",
+      "idempotency_records",
+      "identity_principals",
+      "impact_alerts",
+      "ingestion_jobs",
+      "kb_members",
+      "knowledge_bases",
+      "ks_v7_agent_profile",
+      "ks_v7_asset",
+      "ks_v7_deny",
+      "ks_v7_external",
+      "ks_v7_favorite",
+      "ks_v7_grant",
+      "ks_v7_handover",
+      "ks_v7_handover_approval",
+      "ks_v7_kb",
+      "ks_v7_meta",
+      "ks_v7_org_team",
+      "ks_v7_outbox",
+      "ks_v7_principal",
+      "ks_v7_security_event",
+      "ks_v7_share",
+      "ks_v7_space",
+      "ks_v7_space_member",
+      "ks_v7_tenant",
+      "ks_v7_tombstone",
+      "outbox_events",
+      "pending_indexes",
+      "policy_rules",
+      "replay_nonces",
+      "resource_directory",
+      "review_decisions",
+      "schema_migrations",
+      "scim_group_members",
+      "scim_groups",
+      "task_contexts",
+      "task_revocations",
+      "usage_events",
+      "webhook_deliveries",
+      "webhook_subscriptions"
+    ],
+    "fingerprints": [
+      {
+        "table": "agent_profiles",
+        "count": 1,
+        "row_md5": "ef4523d596f9d8b4ab0b36c9eb497184"
+      },
+      {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      {
+        "table": "chunks",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "connector_sync_state",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "consumer_bindings",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "context_snapshots",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_acls",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      {
+        "table": "evidence_anchors",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_issues",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_packs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "idempotency_records",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      {
+        "table": "impact_alerts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "ingestion_jobs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "outbox_events",
+        "count": 1,
+        "row_md5": "0c1c316c1b37cf27a282baf3504f9c69"
+      },
+      {
+        "table": "pending_indexes",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "policy_rules",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      },
+      {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      {
+        "table": "review_decisions",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      {
+        "table": "scim_group_members",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "scim_groups",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_contexts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_revocations",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "usage_events",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_deliveries",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_subscriptions",
+        "count": 0,
+        "row_md5": "empty"
+      }
+    ],
+    "key_tables": {
+      "schema_migrations": {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      "ks_v7_meta": {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      "ks_v7_agent_profile": {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      "ks_v7_asset": {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      "ks_v7_deny": {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      "ks_v7_external": {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      "ks_v7_favorite": {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      "ks_v7_grant": {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      "ks_v7_handover": {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      "ks_v7_handover_approval": {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      "ks_v7_kb": {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      "ks_v7_org_team": {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      "ks_v7_outbox": {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      "ks_v7_principal": {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      "ks_v7_security_event": {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      "ks_v7_share": {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      "ks_v7_space": {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      "ks_v7_space_member": {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      "ks_v7_tenant": {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      "ks_v7_tombstone": {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      "knowledge_bases": {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      "kb_members": {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      "identity_principals": {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      "documents": {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      "document_versions": {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      "resource_directory": {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      "audit_events": {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      "replay_nonces": {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      }
+    },
+    "schema_migrations": [
+      {
+        "version": 5,
+        "name": "schema-v5",
+        "applied_at": "2026-11-29 05:53:01.858004+00"
+      },
+      {
+        "version": 6,
+        "name": "schema-v6-nonproduction",
+        "applied_at": "2026-11-29 05:53:02.007413+00"
+      },
+      {
+        "version": 7,
+        "name": "schema-v7-core-isolation-branch",
+        "applied_at": "2026-11-29 05:53:02.836712+00"
+      }
+    ],
+    "ks_v7_meta": [
+      {
+        "tenant_id": "schema",
+        "key": "formal_t01_t27_accepted",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_v7_prod_migration_authorized",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_version",
+        "value": "7"
+      }
+    ],
+    "catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "identity": {
+      "datname": "knowledgeos_v22_c1_restore_tmp",
+      "exists": true,
+      "oid": 18305,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "consistency": {
+    "consistent": true,
+    "mismatch_count": 0,
+    "mismatches": [],
+    "source_catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "restored_catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "pass": true
+  },
+  "consistency_vs_after_dump": {
+    "consistent": true,
+    "mismatch_count": 0,
+    "mismatches": [],
+    "source_catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "restored_catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614"
+  },
+  "health_after_restore_before_drop": {
+    "captured_at": "2026-11-30 10:43:07 CST",
+    "postgres_container": {
+      "name": "knowledgeos-v21-staging-postgres",
+      "id": "75e702c1da899c02136bc5979d85f69b52066095a9f4f6fb473eed0d37e5a07a",
+      "image": "pgvector/pgvector:pg17",
+      "status": "running",
+      "running": true,
+      "health": "healthy",
+      "started_at": "2026-11-29T05:52:21.508367296Z",
+      "pid": 14754
+    },
+    "qdrant_container": {
+      "name": "knowledgeos-v21-staging-qdrant",
+      "id": "949e37fcdf47c91231a009580af20f392dee2a99aca4a14e7103edee05c05d70",
+      "image": "qdrant/qdrant:v1.20.2",
+      "status": "running",
+      "running": true,
+      "health": "healthy",
+      "started_at": "2026-11-29T05:52:21.508837713Z",
+      "pid": 14763
+    },
+    "pg_isready_exit": 0,
+    "pg_isready_ok": true,
+    "pg_isready_stdout": "127.0.0.1:5432 - accepting connections",
+    "qdrant_readyz": {
+      "url": "http://127.0.0.1:16333/readyz",
+      "http_code": 200,
+      "curl_exit": 0,
+      "body_preview": "all shards are ready",
+      "ok": true
+    },
+    "sdk_v1_health": {
+      "url": "http://127.0.0.1:18210/v1/health",
+      "http_code": 0,
+      "curl_exit": 7,
+      "body_preview": "",
+      "ok": false
+    },
+    "sdk_v1_ready": {
+      "url": "http://127.0.0.1:18210/v1/ready",
+      "http_code": 0,
+      "curl_exit": 7,
+      "body_preview": "",
+      "ok": false
+    },
+    "loopback_listeners": [
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:18799"
+      },
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:55432"
+      },
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:16333"
+      }
+    ],
+    "official_db": {
+      "datname": "knowledgeos_v21_staging",
+      "exists": true,
+      "oid": 16384,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "official_fingerprint_after_restore": {
+    "database": "knowledgeos_v21_staging",
+    "captured_at": "2026-11-30 10:43:12 CST",
+    "table_count": 51,
+    "tables": [
+      "agent_profiles",
+      "audit_events",
+      "chunks",
+      "connector_sync_state",
+      "consumer_bindings",
+      "context_snapshots",
+      "document_acls",
+      "document_versions",
+      "documents",
+      "evidence_anchors",
+      "evidence_issues",
+      "evidence_packs",
+      "idempotency_records",
+      "identity_principals",
+      "impact_alerts",
+      "ingestion_jobs",
+      "kb_members",
+      "knowledge_bases",
+      "ks_v7_agent_profile",
+      "ks_v7_asset",
+      "ks_v7_deny",
+      "ks_v7_external",
+      "ks_v7_favorite",
+      "ks_v7_grant",
+      "ks_v7_handover",
+      "ks_v7_handover_approval",
+      "ks_v7_kb",
+      "ks_v7_meta",
+      "ks_v7_org_team",
+      "ks_v7_outbox",
+      "ks_v7_principal",
+      "ks_v7_security_event",
+      "ks_v7_share",
+      "ks_v7_space",
+      "ks_v7_space_member",
+      "ks_v7_tenant",
+      "ks_v7_tombstone",
+      "outbox_events",
+      "pending_indexes",
+      "policy_rules",
+      "replay_nonces",
+      "resource_directory",
+      "review_decisions",
+      "schema_migrations",
+      "scim_group_members",
+      "scim_groups",
+      "task_contexts",
+      "task_revocations",
+      "usage_events",
+      "webhook_deliveries",
+      "webhook_subscriptions"
+    ],
+    "fingerprints": [
+      {
+        "table": "agent_profiles",
+        "count": 1,
+        "row_md5": "ef4523d596f9d8b4ab0b36c9eb497184"
+      },
+      {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      {
+        "table": "chunks",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "connector_sync_state",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "consumer_bindings",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "context_snapshots",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_acls",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      {
+        "table": "evidence_anchors",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_issues",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_packs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "idempotency_records",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      {
+        "table": "impact_alerts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "ingestion_jobs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "outbox_events",
+        "count": 1,
+        "row_md5": "0c1c316c1b37cf27a282baf3504f9c69"
+      },
+      {
+        "table": "pending_indexes",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "policy_rules",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      },
+      {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      {
+        "table": "review_decisions",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      {
+        "table": "scim_group_members",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "scim_groups",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_contexts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_revocations",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "usage_events",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_deliveries",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_subscriptions",
+        "count": 0,
+        "row_md5": "empty"
+      }
+    ],
+    "key_tables": {
+      "schema_migrations": {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      "ks_v7_meta": {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      "ks_v7_agent_profile": {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      "ks_v7_asset": {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      "ks_v7_deny": {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      "ks_v7_external": {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      "ks_v7_favorite": {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      "ks_v7_grant": {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      "ks_v7_handover": {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      "ks_v7_handover_approval": {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      "ks_v7_kb": {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      "ks_v7_org_team": {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      "ks_v7_outbox": {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      "ks_v7_principal": {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      "ks_v7_security_event": {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      "ks_v7_share": {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      "ks_v7_space": {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      "ks_v7_space_member": {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      "ks_v7_tenant": {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      "ks_v7_tombstone": {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      "knowledge_bases": {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      "kb_members": {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      "identity_principals": {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      "documents": {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      "document_versions": {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      "resource_directory": {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      "audit_events": {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      "replay_nonces": {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      }
+    },
+    "schema_migrations": [
+      {
+        "version": 5,
+        "name": "schema-v5",
+        "applied_at": "2026-11-29 05:53:01.858004+00"
+      },
+      {
+        "version": 6,
+        "name": "schema-v6-nonproduction",
+        "applied_at": "2026-11-29 05:53:02.007413+00"
+      },
+      {
+        "version": 7,
+        "name": "schema-v7-core-isolation-branch",
+        "applied_at": "2026-11-29 05:53:02.836712+00"
+      }
+    ],
+    "ks_v7_meta": [
+      {
+        "tenant_id": "schema",
+        "key": "formal_t01_t27_accepted",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_v7_prod_migration_authorized",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_version",
+        "value": "7"
+      }
+    ],
+    "catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "identity": {
+      "datname": "knowledgeos_v21_staging",
+      "exists": true,
+      "oid": 16384,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "official_db_oid_unchanged": true,
+  "official_live_vs_pre_dump": {
+    "consistent": true,
+    "mismatch_count": 0,
+    "mismatches": [],
+    "source_catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "restored_catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614"
+  },
+  "health_after": {
+    "captured_at": "2026-11-30 10:43:13 CST",
+    "postgres_container": {
+      "name": "knowledgeos-v21-staging-postgres",
+      "id": "75e702c1da899c02136bc5979d85f69b52066095a9f4f6fb473eed0d37e5a07a",
+      "image": "pgvector/pgvector:pg17",
+      "status": "running",
+      "running": true,
+      "health": "healthy",
+      "started_at": "2026-11-29T05:52:21.508367296Z",
+      "pid": 14754
+    },
+    "qdrant_container": {
+      "name": "knowledgeos-v21-staging-qdrant",
+      "id": "949e37fcdf47c91231a009580af20f392dee2a99aca4a14e7103edee05c05d70",
+      "image": "qdrant/qdrant:v1.20.2",
+      "status": "running",
+      "running": true,
+      "health": "healthy",
+      "started_at": "2026-11-29T05:52:21.508837713Z",
+      "pid": 14763
+    },
+    "pg_isready_exit": 0,
+    "pg_isready_ok": true,
+    "pg_isready_stdout": "127.0.0.1:5432 - accepting connections",
+    "qdrant_readyz": {
+      "url": "http://127.0.0.1:16333/readyz",
+      "http_code": 200,
+      "curl_exit": 0,
+      "body_preview": "all shards are ready",
+      "ok": true
+    },
+    "sdk_v1_health": {
+      "url": "http://127.0.0.1:18210/v1/health",
+      "http_code": 0,
+      "curl_exit": 7,
+      "body_preview": "",
+      "ok": false
+    },
+    "sdk_v1_ready": {
+      "url": "http://127.0.0.1:18210/v1/ready",
+      "http_code": 0,
+      "curl_exit": 7,
+      "body_preview": "",
+      "ok": false
+    },
+    "loopback_listeners": [
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:18799"
+      },
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:55432"
+      },
+      {
+        "command": "com.docke",
+        "pid": 3751,
+        "name": "127.0.0.1:16333"
+      }
+    ],
+    "official_db": {
+      "datname": "knowledgeos_v21_staging",
+      "exists": true,
+      "oid": 16384,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "official_fingerprint_final": {
+    "database": "knowledgeos_v21_staging",
+    "captured_at": "2026-11-30 10:43:17 CST",
+    "table_count": 51,
+    "tables": [
+      "agent_profiles",
+      "audit_events",
+      "chunks",
+      "connector_sync_state",
+      "consumer_bindings",
+      "context_snapshots",
+      "document_acls",
+      "document_versions",
+      "documents",
+      "evidence_anchors",
+      "evidence_issues",
+      "evidence_packs",
+      "idempotency_records",
+      "identity_principals",
+      "impact_alerts",
+      "ingestion_jobs",
+      "kb_members",
+      "knowledge_bases",
+      "ks_v7_agent_profile",
+      "ks_v7_asset",
+      "ks_v7_deny",
+      "ks_v7_external",
+      "ks_v7_favorite",
+      "ks_v7_grant",
+      "ks_v7_handover",
+      "ks_v7_handover_approval",
+      "ks_v7_kb",
+      "ks_v7_meta",
+      "ks_v7_org_team",
+      "ks_v7_outbox",
+      "ks_v7_principal",
+      "ks_v7_security_event",
+      "ks_v7_share",
+      "ks_v7_space",
+      "ks_v7_space_member",
+      "ks_v7_tenant",
+      "ks_v7_tombstone",
+      "outbox_events",
+      "pending_indexes",
+      "policy_rules",
+      "replay_nonces",
+      "resource_directory",
+      "review_decisions",
+      "schema_migrations",
+      "scim_group_members",
+      "scim_groups",
+      "task_contexts",
+      "task_revocations",
+      "usage_events",
+      "webhook_deliveries",
+      "webhook_subscriptions"
+    ],
+    "fingerprints": [
+      {
+        "table": "agent_profiles",
+        "count": 1,
+        "row_md5": "ef4523d596f9d8b4ab0b36c9eb497184"
+      },
+      {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      {
+        "table": "chunks",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "connector_sync_state",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "consumer_bindings",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "context_snapshots",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_acls",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      {
+        "table": "evidence_anchors",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_issues",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "evidence_packs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "idempotency_records",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      {
+        "table": "impact_alerts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "ingestion_jobs",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "outbox_events",
+        "count": 1,
+        "row_md5": "0c1c316c1b37cf27a282baf3504f9c69"
+      },
+      {
+        "table": "pending_indexes",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "policy_rules",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      },
+      {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      {
+        "table": "review_decisions",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      {
+        "table": "scim_group_members",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "scim_groups",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_contexts",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "task_revocations",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "usage_events",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_deliveries",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      {
+        "table": "webhook_subscriptions",
+        "count": 0,
+        "row_md5": "empty"
+      }
+    ],
+    "key_tables": {
+      "schema_migrations": {
+        "table": "schema_migrations",
+        "count": 3,
+        "row_md5": "302d54f1f4c9d8969c7130f398484c0a"
+      },
+      "ks_v7_meta": {
+        "table": "ks_v7_meta",
+        "count": 3,
+        "row_md5": "e8abc56c467e12a4cb87ff20c1e8566c"
+      },
+      "ks_v7_agent_profile": {
+        "table": "ks_v7_agent_profile",
+        "count": 20,
+        "row_md5": "c8ce01fc4defc71fbd6f7eb7ca43076a"
+      },
+      "ks_v7_asset": {
+        "table": "ks_v7_asset",
+        "count": 83,
+        "row_md5": "23040dce718783260493cef8c1293444"
+      },
+      "ks_v7_deny": {
+        "table": "ks_v7_deny",
+        "count": 1,
+        "row_md5": "6fdb5f93d310903dc20e71d306c49341"
+      },
+      "ks_v7_external": {
+        "table": "ks_v7_external",
+        "count": 18,
+        "row_md5": "b596a1c4433641cea19d3a7ff64bfd14"
+      },
+      "ks_v7_favorite": {
+        "table": "ks_v7_favorite",
+        "count": 38,
+        "row_md5": "a9a0809a05163e6acb977d1c88f29bf8"
+      },
+      "ks_v7_grant": {
+        "table": "ks_v7_grant",
+        "count": 737,
+        "row_md5": "dc8f6f7699d00ee093852e9badc33fd4"
+      },
+      "ks_v7_handover": {
+        "table": "ks_v7_handover",
+        "count": 1,
+        "row_md5": "1d9cf0fe6f9b4699c44cb4c78019d01c"
+      },
+      "ks_v7_handover_approval": {
+        "table": "ks_v7_handover_approval",
+        "count": 2,
+        "row_md5": "c4a596e55c48ad835e3859b1b2fd357a"
+      },
+      "ks_v7_kb": {
+        "table": "ks_v7_kb",
+        "count": 106,
+        "row_md5": "3d248c7cd523d0eabf5957c2c2c50d05"
+      },
+      "ks_v7_org_team": {
+        "table": "ks_v7_org_team",
+        "count": 38,
+        "row_md5": "64be8c959bee54fcbbb3f40255e71906"
+      },
+      "ks_v7_outbox": {
+        "table": "ks_v7_outbox",
+        "count": 5,
+        "row_md5": "ba6a686cbaab993851ba0768930eea7f"
+      },
+      "ks_v7_principal": {
+        "table": "ks_v7_principal",
+        "count": 120,
+        "row_md5": "9b4966af2892f368a564758d7b2f8ff5"
+      },
+      "ks_v7_security_event": {
+        "table": "ks_v7_security_event",
+        "count": 109,
+        "row_md5": "2deb2085ed054df9df8fb24a77f3f79b"
+      },
+      "ks_v7_share": {
+        "table": "ks_v7_share",
+        "count": 19,
+        "row_md5": "ff09033a70fce13723dbbd467bf8f909"
+      },
+      "ks_v7_space": {
+        "table": "ks_v7_space",
+        "count": 87,
+        "row_md5": "c483222485822296df185496c3fa71e7"
+      },
+      "ks_v7_space_member": {
+        "table": "ks_v7_space_member",
+        "count": 146,
+        "row_md5": "4c4e9acf3fe8d91c113e2539d3df9ad4"
+      },
+      "ks_v7_tenant": {
+        "table": "ks_v7_tenant",
+        "count": 22,
+        "row_md5": "08de39bed5ff5fe365864c405e5bd258"
+      },
+      "ks_v7_tombstone": {
+        "table": "ks_v7_tombstone",
+        "count": 0,
+        "row_md5": "empty"
+      },
+      "knowledge_bases": {
+        "table": "knowledge_bases",
+        "count": 8,
+        "row_md5": "e650304fd30a41a8d11e4d4db0154ccf"
+      },
+      "kb_members": {
+        "table": "kb_members",
+        "count": 11,
+        "row_md5": "aa287a2dcaf22eb20ca4a599dae46e51"
+      },
+      "identity_principals": {
+        "table": "identity_principals",
+        "count": 13,
+        "row_md5": "832eac93b577744b65a5dbb06b872c08"
+      },
+      "documents": {
+        "table": "documents",
+        "count": 2,
+        "row_md5": "9da475108d215066f68ddbfc679d74df"
+      },
+      "document_versions": {
+        "table": "document_versions",
+        "count": 2,
+        "row_md5": "09784d5d643cfb16e56efba06074bbfd"
+      },
+      "resource_directory": {
+        "table": "resource_directory",
+        "count": 15,
+        "row_md5": "c93dbb376b4e2f7d94d53cb5d0226947"
+      },
+      "audit_events": {
+        "table": "audit_events",
+        "count": 281,
+        "row_md5": "a72a8e3731e9721013a007a75302538a"
+      },
+      "replay_nonces": {
+        "table": "replay_nonces",
+        "count": 48,
+        "row_md5": "fcb6582000ea3342ad39991c4b4e1af3"
+      }
+    },
+    "schema_migrations": [
+      {
+        "version": 5,
+        "name": "schema-v5",
+        "applied_at": "2026-11-29 05:53:01.858004+00"
+      },
+      {
+        "version": 6,
+        "name": "schema-v6-nonproduction",
+        "applied_at": "2026-11-29 05:53:02.007413+00"
+      },
+      {
+        "version": 7,
+        "name": "schema-v7-core-isolation-branch",
+        "applied_at": "2026-11-29 05:53:02.836712+00"
+      }
+    ],
+    "ks_v7_meta": [
+      {
+        "tenant_id": "schema",
+        "key": "formal_t01_t27_accepted",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_v7_prod_migration_authorized",
+        "value": "false"
+      },
+      {
+        "tenant_id": "schema",
+        "key": "schema_version",
+        "value": "7"
+      }
+    ],
+    "catalog_sha256": "b8de8ac8438c60d15d95ad3bad756db8a6ab36c7e93ce0fdce3c7134e8f7f614",
+    "identity": {
+      "datname": "knowledgeos_v21_staging",
+      "exists": true,
+      "oid": 16384,
+      "encoding": "UTF8",
+      "datcollate": "en_US.utf8",
+      "datctype": "en_US.utf8"
+    }
+  },
+  "official_container_ids_unchanged": {
+    "postgres": true,
+    "qdrant": true
+  },
+  "official_still_healthy": true,
+  "finished_at": "2026-11-30 10:43:17 CST",
+  "result": "PASS"
+}

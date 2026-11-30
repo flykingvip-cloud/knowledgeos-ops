@@ -48,3 +48,7 @@ tmp/
 __pycache__/
 *.pyc
 *.pyo
+
+# Wave-V22-C1 ops-console runtime (keep self-test logs in evidence/, not here)
+ops-console/.local/
+ops-console/logs/
