@@ -15,10 +15,20 @@ SPACE_PIPELINE_B = "pharma_demo_space_pipeline_b_cmc"  # 管线 B · 机密 CMC
 SPACE_PERSONAL_NOTES = "pharma_demo_space_researcher_notes"  # 研究员个人笔记
 SPACE_TENANT_B = "pharma_demo_space_tenant_b_team"
 
+DEPT_PIPELINE_A = "dept_oncology_pipeline_a"
+DEPT_PIPELINE_B = "dept_cmc_pipeline_b"
+
 KB_PIPELINE_A = "pharma_demo_kb_pipeline_a_ind"
 KB_PIPELINE_B = "pharma_demo_kb_pipeline_b_cmc"
 KB_PERSONAL = "pharma_demo_kb_researcher_notes"
 KB_TENANT_B = "pharma_demo_kb_tenant_b"
+
+# Pre-registered slot: reserved space/KB id on the restricted agent profile
+# before the space or KB is materialized (official v2/v7 space-bridge model).
+SLOT_PREREGISTERED = "pharma_demo_slot_preregistered_c"
+
+# Detached KB (T-04): home remains a team space; space_id is NULL; not archived.
+KB_DETACHED = "pharma_demo_kb_detached"
 
 AGENT_PIPELINE_A = "pharma_demo_agent_pipeline_a_restricted"  # 仅管线 A，deny personal
 
