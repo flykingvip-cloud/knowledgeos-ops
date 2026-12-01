@@ -502,7 +502,7 @@ def apply_postgres(host: str, port: int, database: str, user: str, password: str
             upsert_space(TENANT_B, SPACE_TENANT_B, "team", USER_TENANT_B_ADMIN)
 
             def upsert_v2_principal_departments(
-                tenant: str, user_id: str, dept_ids: list[str], managed_dept_ids: list[str], org_roles: list[str]
+                tenant: str, user_id: str, dept_ids: list[str], org_roles: list[str]
             ) -> None:
                 guc(tenant)
                 cur.execute(
@@ -522,10 +522,9 @@ def apply_postgres(host: str, port: int, database: str, user: str, password: str
                     "clearance_tags": [],
                     "updated_at": "",
                 }
+                payload.pop("managed_department_ids", None)
                 payload["department_ids"] = list(dept_ids)
-                payload["managed_department_ids"] = list(managed_dept_ids)
-                if org_roles is not None:
-                    payload["org_roles"] = list(org_roles)
+                payload["org_roles"] = list(org_roles)
                 dept_json = json.dumps(dept_ids, ensure_ascii=False)
                 org_roles_json = json.dumps(payload.get("org_roles", []), ensure_ascii=False)
                 data_json = json.dumps(payload, ensure_ascii=False)
@@ -541,10 +540,10 @@ def apply_postgres(host: str, port: int, database: str, user: str, password: str
                     (tenant, user_id, payload.get("external_id", ""), payload.get("username", ""), dept_json, org_roles_json, data_json),
                 )
 
-            upsert_v2_principal_departments(CORP_TENANT, USER_RESEARCHER, [DEPT_PIPELINE_A], [DEPT_PIPELINE_A], [])
-            upsert_v2_principal_departments(CORP_TENANT, USER_CMC_LEAD, [DEPT_PIPELINE_B], [DEPT_PIPELINE_B], [])
-            upsert_v2_principal_departments(CORP_TENANT, USER_COMPLIANCE, [], [], [])
-            upsert_v2_principal_departments(TENANT_B, USER_TENANT_B_ADMIN, [], [], ["admin"])
+            upsert_v2_principal_departments(CORP_TENANT, USER_RESEARCHER, [DEPT_PIPELINE_A], ["member", "manage_org"])
+            upsert_v2_principal_departments(CORP_TENANT, USER_CMC_LEAD, [DEPT_PIPELINE_B], [])
+            upsert_v2_principal_departments(CORP_TENANT, USER_COMPLIANCE, [], [])
+            upsert_v2_principal_departments(TENANT_B, USER_TENANT_B_ADMIN, [], ["admin"])
 
             members = [
                 (CORP_TENANT, SPACE_PIPELINE_A, USER_RESEARCHER, "owner"),
