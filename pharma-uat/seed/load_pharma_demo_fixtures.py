@@ -604,19 +604,30 @@ def apply_postgres(host: str, port: int, database: str, user: str, password: str
                 (CORP_TENANT, SLOT_PREREGISTERED, "Pharma UAT pre-registered slot C (synthetic department space)", "department", "team", DEPT_PIPELINE_A, USER_RESEARCHER, ""),
                 (TENANT_B, KB_TENANT_B, "External tenant B synthetic KB", "department", "team", "", USER_TENANT_B_ADMIN, ""),
             ]
+            kb_allowed_keys = (
+                "__type__",
+                "kb_id",
+                "org_id",
+                "name",
+                "owner_id",
+                "visibility",
+                "space_type",
+                "owner_department_id",
+                "owner_user_id",
+                "legacy_permissions",
+                "governance_tier",
+            )
             for tenant, kb, title, space_type, visibility, owner_dept, owner_id, owner_user_id in v5_kbs:
                 guc(tenant)
                 cur.execute("SELECT data FROM knowledge_bases WHERE kb_id = %s AND org_id = %s", (kb, tenant))
                 existing_row = cur.fetchone()
                 kb_payload = json.loads(existing_row[0]) if existing_row and existing_row[0] else {}
+                resolved_name = kb_payload.get("name") or kb_payload.get("title") or title
                 kb_payload.update({
                     "__type__": "KnowledgeBase",
                     "kb_id": kb,
                     "org_id": tenant,
-                    "name": title,
-                    "title": title,
-                    "synthetic": True,
-                    "marker": SYNTHETIC_MARKER,
+                    "name": resolved_name,
                     "owner_id": owner_id,
                     "visibility": visibility,
                     "space_type": space_type,
@@ -625,10 +636,11 @@ def apply_postgres(host: str, port: int, database: str, user: str, password: str
                     "legacy_permissions": False,
                     "governance_tier": "l1_agile",
                 })
+                kb_clean = {k: kb_payload[k] for k in kb_allowed_keys if k in kb_payload}
                 cur.execute(
                     "INSERT INTO knowledge_bases(kb_id, org_id, data) VALUES (%s, %s, %s) "
                     "ON CONFLICT (kb_id) DO UPDATE SET data = EXCLUDED.data",
-                    (kb, tenant, json.dumps(kb_payload, ensure_ascii=False)),
+                    (kb, tenant, json.dumps(kb_clean, ensure_ascii=False)),
                 )
                 cur.execute(
                     "INSERT INTO resource_directory(kind, id, tenant) VALUES (%s, %s, %s) "
