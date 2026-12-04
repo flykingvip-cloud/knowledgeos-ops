@@ -13,7 +13,7 @@ function tick() {
 tick();
 setInterval(tick, 1000);
 
-const views = ["health", "permissions", "audit", "backup"];
+const views = ["health", "permissions", "audit", "backup", "nexpharma"];
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => showView(btn.dataset.view));
 });
@@ -49,6 +49,11 @@ async function loadView(id) {
       await refreshAudit(el);
     }
     if (id === "backup") el.innerHTML = renderBackup(await getJSON("/api/view/backup"));
+    if (id === "nexpharma") {
+      el.innerHTML = renderNexPharmaShell();
+      bindNexPharma(el);
+      await refreshNexPharma(el);
+    }
     el.dataset.loaded = "1";
   } catch (err) {
     el.innerHTML = `<div class="error">加载失败：${escapeHtml(String(err))}</div>`;
@@ -363,6 +368,158 @@ function renderBackup(data) {
 }
 
 showView("health");
+
+
+function renderNexPharmaShell() {
+  return `
+    <h2>灵犀 GxP 核查与跨仓全局主键时间线（QA / 药监只读核查端）</h2>
+    <p class="note">严格只读职责分离（READ_ONLY_SOD）。支持直连 <code>GET \${NEXPHARMA_BASE_URL}/api/knowledge/v2/audit/export?spaceId=SPC-KRAS-G12D</code> 或本地导入 GxP 核查包，先严格校验 <code>bundleSha256</code> 与事件哈希链，再按核查角色脱敏展示 <code>CONFIDENTIAL_IP</code> 分子结构。</p>
+    <div class="toolbar">
+      <select id="np-mode">
+        <option value="sample">内置合规样例包</option>
+        <option value="live">直连灵犀 NexPharma API</option>
+        <option value="file">本地 GxP 核查包路径</option>
+      </select>
+      <input type="text" id="np-space" value="SPC-KRAS-G12D" placeholder="spaceId">
+      <select id="np-role">
+        <option value="regulator_readonly">外部药监核查员（结构脱敏）</option>
+        <option value="qa_compliance">内部 QA 合规官（全量元数据）</option>
+        <option value="external_cro">外部 CRO（严格屏蔽 IP）</option>
+      </select>
+      <input type="text" id="np-trace" placeholder="按 trace_id 筛选">
+      <input type="text" id="np-candidate" placeholder="按 candidate_id（如 MF-108）">
+      <input type="text" id="np-bundle-path" placeholder="本地核查包 .json 绝对路径（file 模式）" style="min-width:240px">
+      <button class="btn" id="np-load" type="button">加载并校验</button>
+      <a class="btn secondary" id="np-export-json" href="#">导出核查报告 JSON</a>
+      <a class="btn secondary" id="np-export-csv" href="#">导出时间线 CSV</a>
+    </div>
+    <div id="np-body">正在加载并校验 GxP 核查包…</div>
+  `;
+}
+
+function bindNexPharma(el) {
+  const run = () => refreshNexPharma(el);
+  el.querySelector("#np-load").addEventListener("click", run);
+  el.querySelector("#np-role").addEventListener("change", run);
+  el.querySelector("#np-mode").addEventListener("change", run);
+  el.querySelector("#np-trace").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  el.querySelector("#np-candidate").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+}
+
+async function refreshNexPharma(el) {
+  const params = new URLSearchParams();
+  params.set("mode", el.querySelector("#np-mode").value);
+  params.set("space_id", el.querySelector("#np-space").value.trim() || "SPC-KRAS-G12D");
+  params.set("role", el.querySelector("#np-role").value);
+  const trace = el.querySelector("#np-trace").value.trim();
+  const cand = el.querySelector("#np-candidate").value.trim();
+  const bundlePath = el.querySelector("#np-bundle-path").value.trim();
+  if (trace) params.set("trace_id", trace);
+  if (cand) params.set("candidate_id", cand);
+  if (bundlePath) params.set("bundle_path", bundlePath);
+
+  el.querySelector("#np-export-json").href = `/api/view/nexpharma-audit/export?format=json&${params.toString()}`;
+  el.querySelector("#np-export-csv").href = `/api/view/nexpharma-audit/export?format=csv&${params.toString()}`;
+
+  const data = await getJSON("/api/view/nexpharma-audit?" + params.toString());
+  el.querySelector("#np-body").innerHTML = renderNexPharmaReport(data);
+}
+
+function renderNexPharmaReport(data) {
+  const integ = data.integrity || {};
+  const sec = data.security_events || {};
+  const secCounts = sec.counts || {};
+  const dual = data.dual_track_actors || {};
+  const actorCounts = dual.counts_by_actor_type || {};
+  const red = data.redaction || {};
+  const timelines = data.timelines || [];
+  const assets = data.assets || [];
+
+  let html = "";
+  if (data.notice) {
+    html += `<div class="note">${escapeHtml(data.notice)}</div>`;
+  }
+
+  html += `
+    <h3>1. GxP 核查包完整性校验（bundleSha256 & 哈希链）</h3>
+    <div class="grid">
+      ${card("整包校验结论", badge(!!integ.valid, "完整无篡改 (VERIFIED)", "校验失败 / 疑似篡改"))}
+      ${card("bundleSha256", `${badge(!!integ.bundle_sha256_valid, "匹配", "不匹配")}<br><code>${escapeHtml((integ.actual_bundle_sha256 || "").slice(0, 24))}…</code>`)}
+      ${card("事件哈希链", `${badge(!!integ.entry_hashes_valid, "全部 entryHash 有效", "存在篡改事件")} · 共 ${escapeHtml(String(integ.checked_event_count || 0))} 条`)}
+      ${card("核查角色与脱敏", `${escapeHtml(red.inspector_role_label || "")}<br>CONFIDENTIAL_IP 脱敏 ${escapeHtml(String(red.confidential_ip_assets_redacted || 0))} 项 / SMILES ${escapeHtml(String(red.smiles_patterns_redacted || 0))} 处`)}
+    </div>
+  `;
+  if ((integ.errors || []).length) {
+    html += `<div class="error">校验错误：${escapeHtml(integ.errors.join("；"))}</div>`;
+  }
+  if ((integ.warnings || []).length) {
+    html += `<p class="note">提示：${escapeHtml(integ.warnings.join("；"))}</p>`;
+  }
+
+  html += `
+    <h3>2. ks_v7_security_event 拦截高亮与分类统计</h3>
+    <div class="grid">
+      ${card("409 冻结期写入阻断", `<span class="badge down">${escapeHtml(String(secCounts.frozen_write_409 || 0))}</span>`)}
+      ${card("403 跨管线越权拦截", `<span class="badge down">${escapeHtml(String(secCounts.cross_pipeline_403 || 0))}</span>`)}
+      ${card("403 QA SoD 只读拦截", `<span class="badge down">${escapeHtml(String(secCounts.qa_sod_403 || 0))}</span>`)}
+      ${card("403 外部 CRO 拦截", `<span class="badge down">${escapeHtml(String(secCounts.external_cro_403 || 0))}</span>`)}
+    </div>
+  `;
+  const secEvents = sec.highlighted_events || [];
+  if (secEvents.length) {
+    html += `<table class="sec-highlight"><thead><tr><th>拦截分类</th><th>HTTP</th><th>eventType</th><th>主体 / 角色</th><th>目标</th><th>trace_id</th><th>摘要</th></tr></thead><tbody>`;
+    for (const ev of secEvents) {
+      html += `<tr class="denied"><td>${escapeHtml(ev.bucket_label)}</td><td>${escapeHtml(String(ev.http_status))}</td><td><code>${escapeHtml(ev.event_type)}</code></td><td>${escapeHtml(ev.actor)} (${escapeHtml(ev.role)})</td><td><code>${escapeHtml(ev.target_id)}</code></td><td><code>${escapeHtml(ev.trace_id)}</code></td><td>${escapeHtml(ev.summary)}</td></tr>`;
+    }
+    html += `</tbody></table>`;
+  }
+
+  html += `
+    <h3>3. 人机双轨审计与电子签核（actor_type / agent_id / signature_meaning）</h3>
+    <div class="grid">
+      ${card("HUMAN（人类科学家/QA）", `<span class="badge actor-HUMAN">${escapeHtml(String(actorCounts.HUMAN || 0))}</span>`)}
+      ${card("HUMAN_CONFIRMED_AGENT（人审数字人）", `<span class="badge actor-HUMAN_CONFIRMED_AGENT">${escapeHtml(String(actorCounts.HUMAN_CONFIRMED_AGENT || 0))}</span>`)}
+      ${card("SYSTEM（系统/Outbox）", `<span class="badge actor-SYSTEM">${escapeHtml(String(actorCounts.SYSTEM || 0))}</span>`)}
+      ${card("含电子签核语义事件", escapeHtml(String(dual.signed_event_count || 0)))}
+    </div>
+  `;
+
+  html += `<h3>4. 跨仓全局主键时间线（按 trace_id 串联 OpenBot → 灵犀复核 → KnowledgeOS 入库/冻结）</h3>`;
+  if (!timelines.length) {
+    html += `<p>无符合筛选条件的时间线。</p>`;
+  } else {
+    for (const tl of timelines) {
+      const gk = tl.global_keys || {};
+      const cov = tl.stage_coverage || {};
+      html += `<div class="timeline-card">
+        <div><strong>trace_id: <code>${escapeHtml(tl.trace_id)}</code></strong> ${cov.is_complete_e2e_chain ? badge(true, "完整三段闭环", "") : badge(false, "", "部分阶段")} · 事件数 ${tl.event_count}</div>
+        <div class="timeline-keys">
+          <span>tenant_id=${escapeHtml(gk.tenant_id || "—")}</span>
+          <span>pipeline_code=${escapeHtml(gk.pipeline_code || "—")}</span>
+          <span>candidate_id=${escapeHtml(gk.candidate_id || "—")}</span>
+          <span>snap_id=${escapeHtml(gk.snap_id || "—")}</span>
+          <span>kb_snapshot_version=${escapeHtml(gk.kb_snapshot_version || "—")}</span>
+          <span>model_version=${escapeHtml(gk.model_version || "—")}</span>
+        </div>
+        <table><thead><tr><th>时间</th><th>阶段</th><th>事件</th><th>HTTP</th><th>人机双轨</th><th>agent_id / 签核语义</th><th>摘要</th></tr></thead><tbody>`;
+      for (const st of tl.steps || []) {
+        const cls = (st.http_status === 403 || st.http_status === 409) ? "denied" : "";
+        html += `<tr class="${cls}"><td><code>${escapeHtml(st.timestamp)}</code></td><td><code>${escapeHtml(st.stage)}</code></td><td><code>${escapeHtml(st.event_type)}</code></td><td>${escapeHtml(String(st.http_status))}</td><td><span class="badge actor-${escapeHtml(st.actor_type)}">${escapeHtml(st.actor_type)}</span><br>${escapeHtml(st.actor)} (${escapeHtml(st.role)})</td><td><code>${escapeHtml(st.agent_id)}</code>${st.signature_meaning ? `<br>签核：${escapeHtml(st.signature_meaning)}` : ""}</td><td>${escapeHtml(st.summary)}</td></tr>`;
+      }
+      html += `</tbody></table></div>`;
+    }
+  }
+
+  html += `<h3>5. 受控资产与角色分级 CONFIDENTIAL_IP 脱敏视图（${assets.length}）</h3>`;
+  if (assets.length) {
+    html += `<table><thead><tr><th>docId / 版本</th><th>分类 / IP 级别</th><th>脱敏策略</th><th>标题</th><th>结构摘要（按角色脱敏）</th></tr></thead><tbody>`;
+    for (const a of assets) {
+      html += `<tr><td><code>${escapeHtml(a.docId)}@${escapeHtml(a.version)}</code></td><td>${escapeHtml(a.category)}<br><code>${escapeHtml(a.ipClassification || "INTERNAL")}</code></td><td><code>${escapeHtml(a.redaction_level || "")}</code></td><td>${escapeHtml(a.title)}</td><td>${escapeHtml(a.excerpt || a.smilesOrSeq || "—")}</td></tr>`;
+    }
+    html += `</tbody></table>`;
+  }
+  return html;
+}
 
 
 (async function loadPharmaComplianceV12() {
