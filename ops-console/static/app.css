@@ -53,5 +53,12 @@ input[type="search"], input[type="text"], select { font: inherit; padding: 8px 1
 button.btn, a.btn { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; text-decoration: none; display: inline-block; }
 button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .error { background: var(--danger-bg); color: var(--danger); padding: 10px 12px; border-radius: 8px; }
+.timeline-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; margin: 12px 0; }
+.timeline-keys { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; font-family: var(--mono); font-size: 12px; }
+.timeline-keys span { background: #f3efe6; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.actor-HUMAN { background: #e8eef8; color: #1e3a6e; }
+.actor-HUMAN_CONFIRMED_AGENT { background: #efe8f6; color: #4a2370; }
+.actor-SYSTEM { background: #eceae4; color: #4c4740; }
+.sec-highlight { border-left: 4px solid var(--danger); }
 code { font-family: var(--mono); font-size: 12px; }
 footer { margin-top: 16px; font-size: 12px; }

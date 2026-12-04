@@ -822,6 +822,116 @@ def _first(qs: dict, key: str, default: str = "") -> str:
 
 
 import pharma_compliance_v12 as _pharma_v12  # noqa: E402
+import nexpharma_inspector as _nexpharma  # noqa: E402
+
+
+def _resolve_nexpharma_bundle(
+    mode: str = "",
+    space_id: str = "SPC-KRAS-G12D",
+    base_url: str = "",
+    bundle_path: str = "",
+) -> tuple[dict, str, str | None]:
+    """Load a NexPharma GxP bundle from live API, local JSON file, or builtin sample."""
+    chosen_mode = (mode or "").strip().lower()
+    configured_base = (base_url or "").strip().rstrip("/") or _nexpharma.nexpharma_base_url()
+    if not chosen_mode:
+        if bundle_path:
+            chosen_mode = "file"
+        elif configured_base:
+            chosen_mode = "live"
+        else:
+            chosen_mode = "sample"
+
+    if chosen_mode == "file":
+        if not bundle_path:
+            return (
+                _nexpharma.build_builtin_sample_bundle(),
+                "sample_fallback",
+                "未提供 bundle_path，已回退到内置合规样例包。",
+            )
+        target = Path(bundle_path).expanduser().resolve()
+        if not target.is_file() or target.suffix.lower() != ".json":
+            return (
+                _nexpharma.build_builtin_sample_bundle(),
+                "sample_fallback",
+                f"本地核查包不存在或非 .json 文件：{bundle_path}",
+            )
+        try:
+            bundle = _nexpharma.load_gxp_bundle_file(target)
+            return bundle, f"local_file:{target.name}", None
+        except Exception as exc:  # noqa: BLE001
+            return (
+                _nexpharma.build_builtin_sample_bundle(),
+                "sample_fallback",
+                f"解析本地核查包失败：{exc}",
+            )
+
+    if chosen_mode == "live":
+        if not configured_base:
+            return (
+                _nexpharma.build_builtin_sample_bundle(),
+                "sample_fallback",
+                "未配置 NEXPHARMA_BASE_URL，已回退到内置合规样例包。",
+            )
+        # Only allow loopback or configured NEXPHARMA_BASE_URL to prevent SSRF
+        parsed = urlparse(configured_base)
+        if configured_base != _nexpharma.nexpharma_base_url() and parsed.hostname not in {
+            "127.0.0.1",
+            "localhost",
+            "::1",
+        }:
+            return (
+                _nexpharma.build_builtin_sample_bundle(),
+                "sample_fallback",
+                "仅允许通过环境变量 NEXPHARMA_BASE_URL 或本机 loopback 地址拉取灵犀 GxP 核查包。",
+            )
+        try:
+            bundle = _nexpharma.fetch_nexpharma_bundle(
+                configured_base,
+                space_id=space_id or "SPC-KRAS-G12D",
+            )
+            return bundle, f"live:{configured_base}", None
+        except Exception as exc:  # noqa: BLE001
+            return (
+                _nexpharma.build_builtin_sample_bundle(),
+                "sample_fallback",
+                f"拉取灵犀 GxP 核查包失败（{exc}），已优雅降级至内置合规样例包。",
+            )
+
+    return _nexpharma.build_builtin_sample_bundle(), "builtin_sample", None
+
+
+def view_nexpharma_audit(
+    *,
+    mode: str = "",
+    space_id: str = "SPC-KRAS-G12D",
+    role: str = "regulator_readonly",
+    trace_id: str = "",
+    pipeline_code: str = "",
+    candidate_id: str = "",
+    base_url: str = "",
+    bundle_path: str = "",
+) -> dict:
+    bundle, source, notice = _resolve_nexpharma_bundle(
+        mode=mode,
+        space_id=space_id,
+        base_url=base_url,
+        bundle_path=bundle_path,
+    )
+    report = _nexpharma.build_inspection_report(
+        bundle,
+        inspector_role=role,
+        trace_id=trace_id,
+        pipeline_code=pipeline_code,
+        candidate_id=candidate_id,
+        source=source,
+    )
+    report["captured_at"] = now_iso()
+    report["configured_nexpharma_base_url"] = _nexpharma.nexpharma_base_url()
+    report["available_roles"] = _nexpharma.VALID_INSPECTOR_ROLES
+    if notice:
+        report["notice"] = notice
+    return report
 
 
 def _get_pharma_compliance_overview() -> dict:
@@ -1133,6 +1243,38 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(data)
             if path == "/api/view/backup":
                 return self._json(view_backup())
+            if path in {"/api/view/nexpharma-audit", "/api/view/nexpharma-audit/export"}:
+                report = view_nexpharma_audit(
+                    mode=_first(qs, "mode"),
+                    space_id=_first(qs, "space_id", "SPC-KRAS-G12D"),
+                    role=_first(qs, "role", "regulator_readonly"),
+                    trace_id=_first(qs, "trace_id"),
+                    pipeline_code=_first(qs, "pipeline_code"),
+                    candidate_id=_first(qs, "candidate_id"),
+                    base_url=_first(qs, "base_url"),
+                    bundle_path=_first(qs, "bundle_path"),
+                )
+                if path.endswith("/export"):
+                    fmt = (_first(qs, "format", "json") or "json").lower()
+                    stamp = datetime.now(TZ).strftime("%Y%m%dT%H%M%S")
+                    if fmt == "csv":
+                        payload = _nexpharma.export_inspection_csv(report).encode("utf-8-sig")
+                        filename = f"nexpharma-gxp-inspection-{stamp}.csv"
+                        return self._send(
+                            200,
+                            payload,
+                            "text/csv; charset=utf-8",
+                            {"Content-Disposition": f"attachment; filename={filename}"},
+                        )
+                    payload = json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8")
+                    filename = f"nexpharma-gxp-inspection-{stamp}.json"
+                    return self._send(
+                        200,
+                        payload,
+                        "application/json; charset=utf-8",
+                        {"Content-Disposition": f"attachment; filename={filename}"},
+                    )
+                return self._json(report)
             return self._fail(404, "NOT_FOUND")
         except Exception as exc:  # noqa: BLE001
             return self._fail(500, "内部错误：{0}".format(exc))
