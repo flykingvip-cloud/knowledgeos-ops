@@ -32,6 +32,8 @@ class SpaceBlueprintSpec:
     space_type: str
     visibility: str
     department_id: str
+    confidentiality_tier: str
+    indication: str
     compliance_freeze: bool = False
     description: str = ""
 
@@ -44,6 +46,8 @@ STANDARD_5_SPACES: tuple[SpaceBlueprintSpec, ...] = (
         space_type="department",
         visibility="team",
         department_id="dept_pharma_target_discovery",
+        confidentiality_tier="internal",
+        indication="Oncology Target Discovery Blueprint",
         description="Synthetic blueprint space for target discovery and literature synthesis.",
     ),
     SpaceBlueprintSpec(
@@ -53,6 +57,8 @@ STANDARD_5_SPACES: tuple[SpaceBlueprintSpec, ...] = (
         space_type="department",
         visibility="team",
         department_id="dept_pharma_preclinical",
+        confidentiality_tier="confidential",
+        indication="Oncology Preclinical Blueprint",
         description="Synthetic blueprint space for preclinical pharmacology, DMPK, and toxicology.",
     ),
     SpaceBlueprintSpec(
@@ -62,6 +68,8 @@ STANDARD_5_SPACES: tuple[SpaceBlueprintSpec, ...] = (
         space_type="department",
         visibility="team",
         department_id="dept_pharma_cmc",
+        confidentiality_tier="confidential",
+        indication="Oncology CMC Blueprint",
         description="Synthetic blueprint space for confidential CMC process and analytical controls.",
     ),
     SpaceBlueprintSpec(
@@ -71,6 +79,8 @@ STANDARD_5_SPACES: tuple[SpaceBlueprintSpec, ...] = (
         space_type="department",
         visibility="team",
         department_id="dept_pharma_ind_nda",
+        confidentiality_tier="restricted_gxp",
+        indication="Oncology IND/NDA Regulatory Blueprint",
         description="Synthetic blueprint space for eCTD / IND / NDA regulatory submissions.",
     ),
     SpaceBlueprintSpec(
@@ -80,6 +90,8 @@ STANDARD_5_SPACES: tuple[SpaceBlueprintSpec, ...] = (
         space_type="department",
         visibility="team",
         department_id="dept_pharma_qa_gxp",
+        confidentiality_tier="restricted_gxp",
+        indication="GxP Quality & Compliance Blueprint",
         description="Read-only SoD blueprint space for QA/GxP compliance audit and frozen records.",
     ),
 )
@@ -99,7 +111,11 @@ def validate_base_url(base_url: str) -> str:
     return base_url.rstrip("/")
 
 
-def canonical_blueprint(org_id: str, prefix: str = "pharma_bp") -> list[dict[str, Any]]:
+def canonical_blueprint(
+    org_id: str,
+    prefix: str = "pharma_bp",
+    pipeline_code: str = "BP-PHARMA-STD",
+) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for spec in STANDARD_5_SPACES:
         space_id = f"{prefix}_{spec.space_id_suffix}" if prefix else spec.space_id_suffix
@@ -112,6 +128,9 @@ def canonical_blueprint(org_id: str, prefix: str = "pharma_bp") -> list[dict[str
                 "space_type": spec.space_type,
                 "visibility": spec.visibility,
                 "owner_department_id": spec.department_id,
+                "pipeline_code": pipeline_code,
+                "indication": spec.indication,
+                "confidentiality_tier": spec.confidentiality_tier,
                 "compliance_freeze": spec.compliance_freeze,
                 "description": spec.description,
             }
@@ -213,7 +232,17 @@ def reconcile_blueprint(
                 "visibility": item["visibility"],
                 "owner_department_id": item["owner_department_id"],
                 "description": item["description"],
-                "metadata": {"blueprint_version": BLUEPRINT_VERSION, "stage": item["stage"]},
+                "metadata": {
+                    "blueprint_version": BLUEPRINT_VERSION,
+                    "industry_module": "pharma_rd",
+                    "pharma": {
+                        "pipeline_code": item["pipeline_code"],
+                        "indication": item["indication"],
+                        "rd_stage": item["stage"],
+                        "confidentiality_tier": item["confidentiality_tier"],
+                        "compliance_freeze": False,
+                    },
+                },
             }
             c_status, c_body = _http_json("POST", f"{clean_url}/v2/spaces", headers, create_payload)
             if c_status not in {200, 201}:
