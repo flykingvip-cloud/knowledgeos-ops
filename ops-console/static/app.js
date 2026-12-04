@@ -363,3 +363,23 @@ function renderBackup(data) {
 }
 
 showView("health");
+
+
+(async function loadPharmaComplianceV12() {
+  const sumEl = document.getElementById("pharma-compliance-summary");
+  const spacesEl = document.getElementById("pharma-compliance-spaces");
+  if (!sumEl || !spacesEl) return;
+  try {
+    const res = await fetch("/api/view/pharma-compliance");
+    const data = await res.json();
+    const s = data.summary || {};
+    sumEl.textContent = `Spaces: ${s.total_spaces || 0} | Frozen: ${s.frozen_spaces_count || 0} | SPACE_COMPLIANCE_FROZEN: ${s.space_compliance_frozen_denials || 0} | Cross-Dept Denials: ${s.cross_department_denials || 0}`;
+    spacesEl.textContent = JSON.stringify({
+      compliance_freeze_inventory: data.compliance_freeze_inventory,
+      spaces: data.spaces,
+      evidence_sha256: data.evidence_sha256
+    }, null, 2);
+  } catch (err) {
+    sumEl.textContent = "Read-only overview unavailable";
+  }
+})();

@@ -31,5 +31,17 @@
     <p>红线保持：product_repos_write_authorized=false · schema_v7_prod_migration_authorized=false · prod_data_export_by_agents=FORBIDDEN。本控制台不改开关、不写库、不重挂 18210。</p>
   </footer>
   <script src="/app.js"></script>
+
+<section id="pharma-compliance-panel" data-mode="READ_ONLY_SOD" style="margin:20px;padding:16px;border:1px solid #334155;border-radius:8px;">
+  <h2>医药管线冻结与溯源合规总览（QA 只读职责分离 V1.2）</h2>
+  <p>Access Mode: <code>READ_ONLY_SOD</code>（仅只读审计与脱敏证据包导出，禁止任何写操作）</p>
+  <div style="margin-bottom:10px;">
+    <a href="/api/view/pharma-compliance?fmt=json" download="pharma_compliance_evidence.json">导出脱敏核查证据包 (JSON)</a> |
+    <a href="/api/view/pharma-compliance?fmt=csv" download="pharma_compliance_evidence.csv">导出脱敏核查证据包 (CSV)</a>
+  </div>
+  <div id="pharma-compliance-summary">Loading...</div>
+  <pre id="pharma-compliance-spaces" style="max-height:260px;overflow:auto;"></pre>
+</section>
+
 </body>
 </html>

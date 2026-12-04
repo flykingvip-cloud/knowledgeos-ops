@@ -820,6 +820,76 @@ def _first(qs: dict, key: str, default: str = "") -> str:
     return (qs.get(key) or [default])[0]
 
 
+
+import pharma_compliance_v12 as _pharma_v12  # noqa: E402
+
+
+def _get_pharma_compliance_overview() -> dict:
+    """Strictly read-only SoD compliance overview (zero DB writes, zero Staging touch)."""
+    sample_spaces = [
+        {
+            "space_id": "pharma_bp_target_discovery",
+            "stage": "target_discovery",
+            "name": "靶点发现与文献调研空间 (Target Discovery)",
+            "space_type": "department",
+            "visibility": "team",
+            "owner_department_id": "dept_pharma_target_discovery",
+            "compliance_freeze": False,
+        },
+        {
+            "space_id": "pharma_bp_preclinical",
+            "stage": "preclinical",
+            "name": "临床前研究空间 (Preclinical)",
+            "space_type": "department",
+            "visibility": "team",
+            "owner_department_id": "dept_pharma_preclinical",
+            "compliance_freeze": False,
+        },
+        {
+            "space_id": "pharma_bp_cmc",
+            "stage": "cmc",
+            "name": "药学与工艺控制空间 (CMC)",
+            "space_type": "department",
+            "visibility": "team",
+            "owner_department_id": "dept_pharma_cmc",
+            "compliance_freeze": True,
+            "frozen_reason": "CMC_GXP_BASELINE_FREEZE",
+        },
+        {
+            "space_id": "pharma_bp_ind_nda",
+            "stage": "ind_nda",
+            "name": "注册申报资料空间 (IND / NDA)",
+            "space_type": "department",
+            "visibility": "team",
+            "owner_department_id": "dept_pharma_ind_nda",
+            "compliance_freeze": False,
+        },
+        {
+            "space_id": "pharma_bp_qa_gxp",
+            "stage": "qa_gxp",
+            "name": "质量审计与合规归档空间 (QA / GxP)",
+            "space_type": "department",
+            "visibility": "team",
+            "owner_department_id": "dept_pharma_qa_gxp",
+            "compliance_freeze": False,
+        },
+    ]
+    sample_events = [
+        {
+            "detail": {
+                "trace_id": "v23-sod-sample-001",
+                "request_id": "v23-sod-req-001",
+                "method": "POST",
+                "path": "/v2/spaces/pharma_bp_cmc/documents",
+                "http_status": 403,
+                "decision": "PERMISSION_DENIED",
+                "reason_code": "SPACE_COMPLIANCE_FROZEN",
+            }
+        }
+    ]
+    return _pharma_v12.build_pharma_compliance_overview(sample_spaces, sample_events)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "KnowledgeOSOpsConsole/1.1"
 
@@ -874,6 +944,52 @@ class Handler(BaseHTTPRequestHandler):
         }
 
     def do_GET(self) -> None:  # noqa: N802
+
+        if self.path.split('?', 1)[0] == '/api/view/pharma-compliance':
+
+            import urllib.parse as _up
+
+            _qs = _up.parse_qs(_up.urlparse(self.path).query)
+
+            _fmt = (_qs.get('fmt') or [''])[0].lower()
+
+            _overview = _get_pharma_compliance_overview()
+
+            if _fmt == 'csv':
+
+                _body = _pharma_v12.export_evidence_csv(_overview).encode('utf-8')
+
+                self.send_response(200)
+
+                self.send_header('Content-Type', 'text/csv; charset=utf-8')
+
+                self.send_header('Content-Disposition', 'attachment; filename="pharma_compliance_evidence.csv"')
+
+                self.send_header('Content-Length', str(len(_body)))
+
+                self.end_headers()
+
+                self.wfile.write(_body)
+
+                return
+
+            _body = _pharma_v12.export_evidence_json(_overview).encode('utf-8')
+
+            self.send_response(200)
+
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+
+            if _fmt == 'json':
+
+                self.send_header('Content-Disposition', 'attachment; filename="pharma_compliance_evidence.json"')
+
+            self.send_header('Content-Length', str(len(_body)))
+
+            self.end_headers()
+
+            self.wfile.write(_body)
+
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)
