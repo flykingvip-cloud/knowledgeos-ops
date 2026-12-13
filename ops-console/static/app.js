@@ -81,9 +81,15 @@ function card(k, v) {
 function renderHealth(data) {
   const t = data.freeze.triple;
   const probes = data.probes;
-  const pgOk = probes.postgres_55432.running && probes.postgres_55432.health === "healthy";
-  const qdOk = probes.qdrant_16333_readyz.ok;
-  const sdkOk = probes.sdk_18210_health.ok && probes.sdk_18210_ready.ok;
+  const pg = probes.postgres_55434 || {};
+  const qd = probes.qdrant_16334_readyz || {};
+  const sdkH = probes.sdk_18230_health || {};
+  const sdkR = probes.sdk_18230_ready || {};
+  const openbot = probes.openbot_18240 || {};
+  const pgOk = pg.running && pg.health === "healthy";
+  const qdOk = !!qd.ok;
+  const sdkOk = !!sdkH.ok && !!sdkR.ok;
+  const openbotOk = !!openbot.ok;
   const meta = (data.schema.ks_v7_meta || []).map((r) => `${r.key}=${r.value}`).join("<br>");
   const mig = (data.schema.schema_migrations || []).map((r) => `${r.version} ${r.name}`).join("<br>");
   const degraded = (data.degraded || []).length
@@ -100,15 +106,16 @@ function renderHealth(data) {
       ${card("openbot-vp", escapeHtml(t.openbot_vp))}
       ${card("postgres_schema.sql", escapeHtml(t.postgres_schema_sql_sha256))}
     </div>
-    <h3>活体探针</h3>
+    <h3>试点五组件活体探针（Daniel 5 端口锁）</h3>
     <div class="grid">
-      ${card("Postgres 55432", `${badge(pgOk, probes.postgres_55432.health || "healthy", probes.postgres_55432.health || "down")}<br><code>${escapeHtml((probes.postgres_55432.id || "").slice(0,12))}</code>`)}
-      ${card("Qdrant 16333 /readyz", `${badge(qdOk, "HTTP " + probes.qdrant_16333_readyz.http_code, "HTTP " + probes.qdrant_16333_readyz.http_code)}`)}
-      ${card("官方 SDK 18210 /v1/health", `${badge(sdkOk, "HTTP " + probes.sdk_18210_health.http_code, "HTTP " + probes.sdk_18210_health.http_code + "（本包未重挂）")}`)}
-      ${card("官方 SDK 18210 /v1/ready", `${badge(probes.sdk_18210_ready.ok, "HTTP " + probes.sdk_18210_ready.http_code, "HTTP " + probes.sdk_18210_ready.http_code)}`)}
+      ${card("Postgres 55434", `${badge(pgOk, pg.health || "healthy", pg.health || "down")}<br><code>${escapeHtml((pg.id || "").slice(0,12))}</code>`)}
+      ${card("Qdrant 16334 /readyz", `${badge(qdOk, "HTTP " + qd.http_code, "HTTP " + qd.http_code)}`)}
+      ${card("试点 SDK 18230", `${badge(sdkOk, "health " + sdkH.http_code + " / ready " + sdkR.http_code, "health " + sdkH.http_code + " / ready " + sdkR.http_code)}`)}
+      ${card("试点 OpenBot 18240", `${badge(openbotOk, "HTTP " + openbot.http_code, "HTTP " + openbot.http_code)}`)}
+      ${card("Ops 控制台 18721", `${badge(true, "本页即 127.0.0.1:18721", "down")}`)}
       ${card("治理接口基址", `${badge(!!gov.ok, gov.base || "", (gov.base || "") + " 离线")}<br>${escapeHtml(gov.note || "")}`)}
     </div>
-    <h3>官方 Staging Schema 锁</h3>
+    <h3>试点 Schema 锁（knowledgeos_pharma_uat）</h3>
     <div class="grid">
       ${card("ks_v7_meta", data.schema.ok ? meta : escapeHtml(data.schema.error))}
       ${card("schema_migrations", data.schema.ok ? mig : "不可用")}

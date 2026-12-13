@@ -1,27 +1,31 @@
-# Dedicated Demo-Prod / standing pilot isolation stack (PLANNED).
-# Wave-V22-C2 lands this file for dry-run validation only.
-# Do not start this stack until a later written order names the target host
-# and sets DEMO_PROD_PILOT_LAUNCH_AUTHORIZED to that order id.
-name: knowledgeos-v22-demo-prod-pilot
+# Isolated Pharma UAT / standing pilot stack (Wave-V22-C3 / 总览-01V).
+# Daniel 5-port lock: 55434 / 16334 / 18230 / 18240 / 18721 (loopback).
+# This compose file starts ONLY Postgres 55434 and Qdrant 16334.
+# It does not bind or start Pilot SDK 18230, Pilot OpenBot 18240, or Ops 18721.
+# Official isolated Staging project/ports are forbidden and must not appear as this stack's identity.
+name: knowledgeos-pharma-pilot
 
 services:
   postgres:
     image: pgvector/pgvector:pg17
-    container_name: knowledgeos-v22-demo-prod-pilot-postgres
+    container_name: knowledgeos-pharma-pilot-postgres
     restart: unless-stopped
     env_file:
       - path: .env.demo-prod-pilot
-        required: false
+        required: true
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      PILOT_APP_USER: ${PILOT_APP_USER}
+      PILOT_APP_PASSWORD: ${PILOT_APP_PASSWORD}
     ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-25432}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-55434}:5432"
     volumes:
-      - knowledgeos_v22_demo_prod_pilot_pgdata:/var/lib/postgresql/data
+      - knowledgeos_pharma_pilot_pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
     networks:
-      - knowledgeos_v22_demo_prod_pilot_net
+      - knowledgeos_pharma_pilot_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 3s
@@ -31,14 +35,14 @@ services:
 
   qdrant:
     image: qdrant/qdrant:v1.20.2
-    container_name: knowledgeos-v22-demo-prod-pilot-qdrant
+    container_name: knowledgeos-pharma-pilot-qdrant
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${QDRANT_HOST_PORT:-26333}:6333"
+      - "127.0.0.1:${QDRANT_HOST_PORT:-16334}:6333"
     volumes:
-      - knowledgeos_v22_demo_prod_pilot_qdrant:/qdrant/storage
+      - knowledgeos_pharma_pilot_qdrant:/qdrant/storage
     networks:
-      - knowledgeos_v22_demo_prod_pilot_net
+      - knowledgeos_pharma_pilot_net
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"]
       interval: 3s
@@ -47,12 +51,12 @@ services:
       start_period: 10s
 
 networks:
-  knowledgeos_v22_demo_prod_pilot_net:
-    name: knowledgeos_v22_demo_prod_pilot_net
+  knowledgeos_pharma_pilot_net:
+    name: knowledgeos_pharma_pilot_net
     driver: bridge
 
 volumes:
-  knowledgeos_v22_demo_prod_pilot_pgdata:
-    name: knowledgeos_v22_demo_prod_pilot_pgdata
-  knowledgeos_v22_demo_prod_pilot_qdrant:
-    name: knowledgeos_v22_demo_prod_pilot_qdrant
+  knowledgeos_pharma_pilot_pgdata:
+    name: knowledgeos_pharma_pilot_pgdata
+  knowledgeos_pharma_pilot_qdrant:
+    name: knowledgeos_pharma_pilot_qdrant
