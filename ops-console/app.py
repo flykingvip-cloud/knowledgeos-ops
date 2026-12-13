@@ -3,8 +3,9 @@
 
 Zero hardcoded secrets. Credentials are loaded at runtime from the gitignored
 staging env file or from environment variables. Official Staging is read-only.
-Wave-V22-C2 adds GET /v2/spaces/{space_id}/kbs on view 2 and filtered
-GET /v2/audit/events on view 3. Official 18210 is never remounted by this process.
+Wave-V22-C3 aligns default probes to the Daniel 5-port lock
+(55434 / 16334 / 18230 / 18240 / 18721). Official Staging 55432 / 16333 / 18210
+are probed read-only and never remounted or written by this process.
 """
 from __future__ import annotations
 
@@ -38,14 +39,31 @@ from policy import (
 
 TZ = ZoneInfo("Asia/Shanghai")
 HERE = Path(__file__).resolve().parent
+from coords import (
+    OFFICIAL_POSTGRES_CONTAINER,
+    OFFICIAL_POSTGRES_DB,
+    OFFICIAL_QDRANT_CONTAINER,
+    OFFICIAL_SDK_BASE,
+    PILOT_OPENBOT_BASE,
+    PILOT_OPENBOT_PORT,
+    PILOT_POSTGRES_CONTAINER,
+    PILOT_POSTGRES_DB,
+    PILOT_QDRANT_CONTAINER,
+    PILOT_QDRANT_PORT,
+    PILOT_SDK_BASE,
+    PILOT_SDK_PORT,
+    OPS_CONSOLE_PORT,
+)
+
 DEFAULT_ROOT = HERE.parent
 STATIC_DIR = HERE / "static"
-OFFICIAL_CONTAINER = "knowledgeos-v21-staging-postgres"
-OFFICIAL_DB = "knowledgeos_v21_staging"
+OFFICIAL_CONTAINER = OFFICIAL_POSTGRES_CONTAINER
+OFFICIAL_DB = OFFICIAL_POSTGRES_DB
 OFFICIAL_PG_PORT = 55432
-OFFICIAL_SDK_BASE = "http://127.0.0.1:18210"
 POSTGRES_SUPERUSER = "postgres"
 CONSOLE_VERSION = "1.1"
+PILOT_CONTAINER = PILOT_POSTGRES_CONTAINER
+PILOT_DB = PILOT_POSTGRES_DB
 
 EVENT_CATEGORIES = ("空间治理", "文档入库", "RAG 检索", "收藏夹", "其他")
 
@@ -58,6 +76,9 @@ def env_file_path() -> Path:
     override = os.environ.get("KNOWLEDGEOS_OPS_ENV_FILE")
     if override:
         return Path(override).expanduser()
+    pilot_env = ops_root() / "runbooks" / "p2-precheck" / "demo-prod-pilot" / ".env.demo-prod-pilot"
+    if pilot_env.is_file():
+        return pilot_env
     return ops_root() / "staging" / ".env.staging"
 
 
@@ -93,7 +114,7 @@ def now_iso() -> str:
 
 
 def sdk_base_url() -> str:
-    return os.environ.get("KNOWLEDGEOS_SDK_BASE_URL", OFFICIAL_SDK_BASE).rstrip("/")
+    return os.environ.get("KNOWLEDGEOS_SDK_BASE_URL", PILOT_SDK_BASE).rstrip("/")
 
 
 def sdk_auth_headers() -> dict[str, str]:
@@ -174,12 +195,12 @@ def docker_inspect(container: str) -> dict:
     }
 
 
-def psql(sql: str, database: str = OFFICIAL_DB, tuples_only: bool = True) -> tuple[bool, str]:
+def psql(sql: str, database: str = PILOT_DB, container: str = PILOT_CONTAINER, tuples_only: bool = True) -> tuple[bool, str]:
     cmd = [
         "docker",
         "exec",
         "-i",
-        OFFICIAL_CONTAINER,
+        container,
         "psql",
         "-U",
         POSTGRES_SUPERUSER,
@@ -228,11 +249,17 @@ def query_schema_meta() -> dict:
 
 def view_health() -> dict:
     freeze = read_freeze()
-    pg = docker_inspect("knowledgeos-v21-staging-postgres")
-    qd = docker_inspect("knowledgeos-v21-staging-qdrant")
-    ready = curl_http("http://127.0.0.1:16333/readyz")
-    sdk_health = curl_http("{0}/v1/health".format(OFFICIAL_SDK_BASE), timeout=1.5)
-    sdk_ready = curl_http("{0}/v1/ready".format(OFFICIAL_SDK_BASE), timeout=1.5)
+    pg = docker_inspect(PILOT_POSTGRES_CONTAINER)
+    qd = docker_inspect(PILOT_QDRANT_CONTAINER)
+    ready = curl_http("http://127.0.0.1:{0}/readyz".format(PILOT_QDRANT_PORT))
+    sdk_health = curl_http("{0}/v1/health".format(PILOT_SDK_BASE), timeout=1.5)
+    sdk_ready = curl_http("{0}/v1/ready".format(PILOT_SDK_BASE), timeout=1.5)
+    openbot = curl_http("{0}/health".format(PILOT_OPENBOT_BASE), timeout=1.5)
+    official_pg = docker_inspect(OFFICIAL_POSTGRES_CONTAINER)
+    official_qd = docker_inspect(OFFICIAL_QDRANT_CONTAINER)
+    official_ready = curl_http("http://127.0.0.1:16333/readyz")
+    official_sdk_health = curl_http("{0}/v1/health".format(OFFICIAL_SDK_BASE), timeout=1.5)
+    official_sdk_ready = curl_http("{0}/v1/ready".format(OFFICIAL_SDK_BASE), timeout=1.5)
     schema = query_schema_meta()
     degraded = []
     if not pg.get("running") or pg.get("health") != "healthy":
@@ -240,37 +267,60 @@ def view_health() -> dict:
     if not qd.get("running") or qd.get("health") != "healthy" or not ready.get("ok"):
         degraded.append("qdrant")
     if not sdk_health.get("ok") or not sdk_ready.get("ok"):
-        degraded.append("knowledge-sdk-18210")
+        degraded.append("pilot-sdk-18230")
+    if not openbot.get("ok"):
+        degraded.append("pilot-openbot-18240")
     if not schema.get("ok"):
         degraded.append("schema_query")
     gov_base = sdk_base_url()
-    gov = {"base": gov_base, "is_official_18210": gov_base == OFFICIAL_SDK_BASE, "ok": False}
-    if gov_base != OFFICIAL_SDK_BASE:
+    gov = {
+        "base": gov_base,
+        "is_official_18210": gov_base == OFFICIAL_SDK_BASE,
+        "is_pilot_18230": gov_base == PILOT_SDK_BASE,
+        "ok": False,
+    }
+    if gov_base != PILOT_SDK_BASE:
         probe = curl_http("{0}/v1/health".format(gov_base), timeout=1.5, headers=sdk_auth_headers())
         gov["ok"] = bool(probe.get("ok"))
         gov["http_code"] = probe.get("http_code")
-        gov["note"] = "治理接口基址来自 KNOWLEDGEOS_SDK_BASE_URL（自检 Mock 或另行指定），不是官方 18210。"
+        if gov_base == OFFICIAL_SDK_BASE:
+            gov["note"] = "治理接口被显式指向官方 18210；本控制台不会重挂该端口。"
+        else:
+            gov["note"] = "治理接口基址来自 KNOWLEDGEOS_SDK_BASE_URL（自检 Mock 或另行指定），不是官方 18210。"
     else:
         gov["ok"] = bool(sdk_health.get("ok"))
         gov["http_code"] = sdk_health.get("http_code")
-        gov["note"] = "治理接口默认指向官方 18210；本控制台不会重挂该端口。"
+        gov["note"] = "治理接口默认指向试点 SDK 18230；本控制台不会重挂官方 18210，也不会自行拉起 18230。"
     return {
         "captured_at": now_iso(),
         "console_version": CONSOLE_VERSION,
+        "coords": {
+            "postgres": {"port": 55434, "db": PILOT_DB, "container": PILOT_CONTAINER},
+            "qdrant": {"port": PILOT_QDRANT_PORT, "container": PILOT_QDRANT_CONTAINER},
+            "sdk": {"port": PILOT_SDK_PORT, "base": PILOT_SDK_BASE},
+            "openbot": {"port": PILOT_OPENBOT_PORT, "base": PILOT_OPENBOT_BASE},
+            "ops_console": {"port": OPS_CONSOLE_PORT, "url": "http://127.0.0.1:18721/"},
+        },
         "freeze": freeze,
         "probes": {
-            "postgres_55432": pg,
-            "qdrant_16333_readyz": ready,
+            "postgres_55434": pg,
+            "qdrant_16334_readyz": ready,
             "qdrant_container": qd,
-            "sdk_18210_health": sdk_health,
-            "sdk_18210_ready": sdk_ready,
+            "sdk_18230_health": sdk_health,
+            "sdk_18230_ready": sdk_ready,
+            "openbot_18240": openbot,
             "governance_api": gov,
+            "postgres_55432": official_pg,
+            "qdrant_16333_readyz": official_ready,
+            "official_qdrant_container": official_qd,
+            "sdk_18210_health": official_sdk_health,
+            "sdk_18210_ready": official_sdk_ready,
         },
         "schema": schema,
         "degraded": degraded,
         "all_core_data_plane_healthy": "postgres" not in degraded and "qdrant" not in degraded,
         "credentials": redact_env_presence(),
-        "bind_note": "控制台仅监听 127.0.0.1。18210 未授权本包重挂；若其探活失败，冻结钉与已成功探针仍会显示。",
+        "bind_note": "控制台仅监听 127.0.0.1。默认探活试点 55434 / 16334 / 18230 / 18240 / 18721。官方 Staging 55432 / 16333 / 18210 只读且不会被本包重挂或写入。",
     }
 
 
